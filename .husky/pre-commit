@@ -1,4 +1,27 @@
 #!/usr/bin/env sh
 set -e
 
+# === Secret leak guard ===
+# Scan staged files for common API key patterns
+SECRETS_PATTERN='(sk-[a-zA-Z0-9]{20,}|sk-or-v1-[a-f0-9]{64}|AIza[0-9A-Za-z_-]{35}|fal_[a-zA-Z0-9]{32,}|ghp_[a-zA-Z0-9]{36}|AKIA[0-9A-Z]{16})'
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if [ -n "$STAGED" ]; then
+  LEAKS=$(echo "$STAGED" | xargs grep -lP "$SECRETS_PATTERN" 2>/dev/null || true)
+  if [ -n "$LEAKS" ]; then
+    echo ""
+    echo "  ╔══════════════════════════════════════════════╗"
+    echo "  ║  BLOCKED: Possible API keys in staged files  ║"
+    echo "  ╚══════════════════════════════════════════════╝"
+    echo ""
+    echo "  Files with suspected secrets:"
+    echo "$LEAKS" | sed 's/^/    - /'
+    echo ""
+    echo "  Fix: Move secrets to .env (which is gitignored)."
+    echo "  Override: git commit --no-verify"
+    echo ""
+    exit 1
+  fi
+fi
+
 npm run verify:commit

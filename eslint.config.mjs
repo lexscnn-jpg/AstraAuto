@@ -33,7 +33,7 @@ const eslintConfig = [
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/components/ui/icons/**"],
+    ignores: ["src/components/ui/icons/**", "src/shared/components/ui/icons/**"],
     rules: {
       "no-restricted-imports": [
         "error",
