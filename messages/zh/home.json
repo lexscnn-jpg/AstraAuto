@@ -16,11 +16,25 @@
   "aiWrite": {
     "trigger": "AI 帮我写",
     "modalTitle": "AI 创作助手",
-    "modalSubtitle": "输入你的创意，让 AI 帮你生成完整故事",
+    "modalSubtitle": "输入你的创意，AI 自动生成 65-80 集剧本大纲",
     "inputLabel": "输入你的创意内容",
-    "placeholder": "输入关键词、故事大纲或简短创意...\n\n例如：\n• 古代宫廷 复仇 悬疑 女主角\n• 第一幕：女主回到京城，暗访旧宅；第二幕：宫廷宴会偶遇仇人之子",
-    "hint": "💡 可以输入关键词、故事大纲、创意描述，AI 会根据你的输入扩展生成完整的故事内容",
-    "startAiWrite": "开始 AI 创作",
-    "cancel": "取消"
+    "placeholder": "输入关键词、IP名称、故事灵感...\n\n例如：\n• 古代宫廷 复仇 悬疑 女主角\n• 根据陈情令改编\n• 现代霸总+替身新娘+复仇逆袭",
+    "hint": "AI 将生成完整多集短剧大纲（65-80集），你可以审阅修改后再确认",
+    "startOutline": "生成剧本大纲",
+    "cancel": "取消",
+    "statusPreparing": "正在准备创作参数...",
+    "statusThinking": "AI 正在构思故事框架...",
+    "statusWriting": "正在规划多集剧情线...",
+    "statusPolishing": "正在设计悬念和反转...",
+    "statusAlmostDone": "即将完成，请稍候...",
+    "elapsedTime": "已等待 {seconds} 秒",
+    "errorOccurred": "生成失败",
+    "retry": "重试",
+    "outlineReady": "大纲预览",
+    "outlineSubtitle": "审阅并编辑大纲，确认后将填入输入框",
+    "outlineEpisodeCount": "共 {count} 集",
+    "confirmOutline": "确认使用",
+    "regenerateOutline": "重新生成",
+    "outlineHint": "可直接编辑大纲内容，修改集数、剧情后点击确认"
   }
 }

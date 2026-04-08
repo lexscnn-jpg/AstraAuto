@@ -102,6 +102,9 @@ export const PRESET_MODELS: PresetModel[] = [
     { modelId: 'gemini-3.1-pro-preview', name: 'Gemini 3.1 Pro', type: 'llm', provider: 'google' },
     { modelId: 'gemini-3-flash-preview', name: 'Gemini 3 Flash', type: 'llm', provider: 'google' },
     { modelId: 'gemini-3.1-flash-lite-preview', name: 'Gemini 3.1 Flash-Lite', type: 'llm', provider: 'google' },
+    { modelId: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', type: 'llm', provider: 'google' },
+    { modelId: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', type: 'llm', provider: 'google' },
+    { modelId: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash-Lite', type: 'llm', provider: 'google' },
     // 火山引擎 Doubao 文本模型
     { modelId: 'doubao-seed-1-8-251228', name: 'Doubao Seed 1.8', type: 'llm', provider: 'ark' },
     { modelId: 'doubao-seed-2-0-pro-260215', name: 'Doubao Seed 2.0 Pro', type: 'llm', provider: 'ark' },
@@ -112,12 +115,8 @@ export const PRESET_MODELS: PresetModel[] = [
     // 阿里云百炼文本模型
     { modelId: 'qwen3.5-plus', name: 'Qwen 3.5 Plus', type: 'llm', provider: 'bailian' },
     { modelId: 'qwen3.5-flash', name: 'Qwen 3.5 Flash', type: 'llm', provider: 'bailian' },
-    // MiniMax 官方文本模型
-    { modelId: 'MiniMax-M2.5', name: 'MiniMax M2.5', type: 'llm', provider: 'minimax' },
-    { modelId: 'MiniMax-M2.5-highspeed', name: 'MiniMax M2.5 Highspeed', type: 'llm', provider: 'minimax' },
-    { modelId: 'MiniMax-M2.1', name: 'MiniMax M2.1', type: 'llm', provider: 'minimax' },
-    { modelId: 'MiniMax-M2.1-highspeed', name: 'MiniMax M2.1 Highspeed', type: 'llm', provider: 'minimax' },
-    { modelId: 'MiniMax-M2', name: 'MiniMax M2', type: 'llm', provider: 'minimax' },
+    // MiniMax 官方文本模型 (Token Plan 极速版)
+    { modelId: 'MiniMax-M2.7-highspeed', name: 'MiniMax M2.7 Highspeed', type: 'llm', provider: 'minimax' },
 
     // 图像模型
     { modelId: 'banana', name: 'Banana Pro', type: 'image', provider: 'fal' },
@@ -125,10 +124,9 @@ export const PRESET_MODELS: PresetModel[] = [
     { modelId: 'doubao-seedream-4-5-251128', name: 'Seedream 4.5', type: 'image', provider: 'ark' },
     { modelId: 'doubao-seedream-4-0-250828', name: 'Seedream 4.0', type: 'image', provider: 'ark' },
     { modelId: 'doubao-seedream-5-0-260128', name: 'Seedream 5.0 Lite', type: 'image', provider: 'ark' },
-    { modelId: 'gemini-3-pro-image-preview', name: 'Banana Pro', type: 'image', provider: 'google' },
+    { modelId: 'gemini-3-pro-image-preview', name: 'Nano Banana Pro', type: 'image', provider: 'google' },
     { modelId: 'gemini-3.1-flash-image-preview', name: 'Nano Banana 2', type: 'image', provider: 'google' },
-    { modelId: 'gemini-3-pro-image-preview-batch', name: 'Banana Pro (Batch)', type: 'image', provider: 'google' },
-    { modelId: 'gemini-2.5-flash-image', name: 'Gemini 2.5 Flash Image', type: 'image', provider: 'google' },
+    { modelId: 'gemini-2.5-flash-image', name: 'Nano Banana', type: 'image', provider: 'google' },
     { modelId: 'imagen-4.0-generate-001', name: 'Imagen 4', type: 'image', provider: 'google' },
     { modelId: 'imagen-4.0-ultra-generate-001', name: 'Imagen 4 Ultra', type: 'image', provider: 'google' },
     { modelId: 'imagen-4.0-fast-generate-001', name: 'Imagen 4 Fast', type: 'image', provider: 'google' },
@@ -141,7 +139,7 @@ export const PRESET_MODELS: PresetModel[] = [
     { modelId: 'doubao-seedance-1-0-pro-250528', name: 'Seedance 1.0 Pro', type: 'video', provider: 'ark' },
     // Google Veo
     { modelId: 'veo-3.1-generate-preview', name: 'Veo 3.1', type: 'video', provider: 'google' },
-    { modelId: 'veo-3.1-fast-generate-preview', name: 'Veo 3.1 Fast', type: 'video', provider: 'google' },
+    { modelId: 'veo-3.1-lite-generate-preview', name: 'Veo 3.1 Lite', type: 'video', provider: 'google' },
     { modelId: 'veo-3.0-generate-001', name: 'Veo 3.0', type: 'video', provider: 'google' },
     { modelId: 'veo-3.0-fast-generate-001', name: 'Veo 3.0 Fast', type: 'video', provider: 'google' },
     { modelId: 'veo-2.0-generate-001', name: 'Veo 2.0', type: 'video', provider: 'google' },
@@ -169,12 +167,19 @@ export const PRESET_MODELS: PresetModel[] = [
     { modelId: 'vidu-lipsync', name: 'Vidu Lip Sync', type: 'lipsync', provider: 'vidu' },
     { modelId: 'videoretalk', name: 'VideoRetalk Lip Sync', type: 'lipsync', provider: 'bailian' },
 
-    // MiniMax 视频模型
+    // MiniMax 图像模型 (Token Plan 极速版: image-01)
+    { modelId: 'image-01', name: 'MiniMax Image-01', type: 'image', provider: 'minimax' },
+
+    // MiniMax 视频模型 (Token Plan 极速版: Hailuo-2.3 / Hailuo-2.3-Fast)
     { modelId: 'minimax-hailuo-2.3', name: 'Hailuo 2.3', type: 'video', provider: 'minimax' },
     { modelId: 'minimax-hailuo-2.3-fast', name: 'Hailuo 2.3 Fast', type: 'video', provider: 'minimax' },
-    { modelId: 'minimax-hailuo-02', name: 'Hailuo 02', type: 'video', provider: 'minimax' },
-    { modelId: 't2v-01', name: 'T2V-01', type: 'video', provider: 'minimax' },
-    { modelId: 't2v-01-director', name: 'T2V-01 Director', type: 'video', provider: 'minimax' },
+
+    // MiniMax 语音模型 (Token Plan 极速版: Speech 2.8)
+    { modelId: 'speech-2.8-hd', name: 'MiniMax Speech 2.8 HD', type: 'audio', provider: 'minimax' },
+    { modelId: 'speech-2.8-turbo', name: 'MiniMax Speech 2.8 Turbo', type: 'audio', provider: 'minimax' },
+
+    // MiniMax 音乐模型 (Token Plan 极速版: Music-2.5)
+    { modelId: 'music-2.5', name: 'MiniMax Music 2.5', type: 'music', provider: 'minimax' },
 
     // Vidu 视频模型
     { modelId: 'viduq3-pro', name: 'Vidu Q3 Pro', type: 'video', provider: 'vidu' },
@@ -343,7 +348,11 @@ export const PROVIDER_TUTORIALS: ProviderTutorial[] = [
         steps: [
             {
                 text: 'minimax_step1',
-                url: 'https://platform.minimaxi.com/user-center/basic-information/interface-key'
+                url: 'https://platform.minimaxi.com/subscribe/token-plan'
+            },
+            {
+                text: 'minimax_step2',
+                url: 'https://platform.minimaxi.com/user-center/payment/token-plan'
             }
         ]
     },

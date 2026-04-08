@@ -1,4 +1,4 @@
-export type UnifiedModelType = 'llm' | 'image' | 'video' | 'audio' | 'lipsync'
+export type UnifiedModelType = 'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'music'
 export type CapabilityValue = string | number | boolean
 export type CapabilityOptionValue = CapabilityValue
 export type CapabilitySelections = Record<string, Record<string, CapabilityValue>>
@@ -56,12 +56,15 @@ export interface LipSyncCapabilities {
   fieldI18n?: CapabilityFieldI18nMap
 }
 
+export type MusicCapabilities = Record<string, never>
+
 export interface ModelCapabilities {
   llm?: LLMCapabilities
   image?: ImageCapabilities
   video?: VideoCapabilities
   audio?: AudioCapabilities
   lipsync?: LipSyncCapabilities
+  music?: MusicCapabilities
 }
 
 export interface ParsedModelKey {
@@ -76,6 +79,7 @@ const CAPABILITY_NAMESPACES = new Set<keyof ModelCapabilities>([
   'video',
   'audio',
   'lipsync',
+  'music',
 ])
 
 const LLM_ALLOWED_FIELDS = new Set<keyof LLMCapabilities>([

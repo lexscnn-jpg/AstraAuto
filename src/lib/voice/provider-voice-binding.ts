@@ -1,6 +1,6 @@
 type VoiceSource = 'character' | 'speaker'
 
-export type SupportedAudioProviderKey = 'fal' | 'bailian'
+export type SupportedAudioProviderKey = 'fal' | 'bailian' | 'minimax'
 
 export interface CharacterVoiceFields {
   customVoiceUrl?: string | null
@@ -28,7 +28,14 @@ export type BailianSpeakerVoiceEntry = {
   previewAudioUrl?: string
 }
 
-export type SpeakerVoiceEntry = FalSpeakerVoiceEntry | BailianSpeakerVoiceEntry
+export type MiniMaxSpeakerVoiceEntry = {
+  provider: 'minimax'
+  voiceType: string
+  voiceId: string
+  previewAudioUrl?: string
+}
+
+export type SpeakerVoiceEntry = FalSpeakerVoiceEntry | BailianSpeakerVoiceEntry | MiniMaxSpeakerVoiceEntry
 export type SpeakerVoiceMap = Record<string, SpeakerVoiceEntry>
 
 export type FalVoiceGenerationBinding = {
@@ -43,7 +50,13 @@ export type BailianVoiceGenerationBinding = {
   voiceId: string
 }
 
-export type VoiceGenerationBinding = FalVoiceGenerationBinding | BailianVoiceGenerationBinding
+export type MiniMaxVoiceGenerationBinding = {
+  provider: 'minimax'
+  source: VoiceSource
+  voiceId: string
+}
+
+export type VoiceGenerationBinding = FalVoiceGenerationBinding | BailianVoiceGenerationBinding | MiniMaxVoiceGenerationBinding
 
 export type SpeakerVoicePatch =
   | {
@@ -53,6 +66,12 @@ export type SpeakerVoicePatch =
   }
   | {
     provider: 'bailian'
+    voiceType?: string
+    voiceId: string
+    previewAudioUrl?: string
+  }
+  | {
+    provider: 'minimax'
     voiceType?: string
     voiceId: string
     previewAudioUrl?: string
@@ -94,6 +113,19 @@ function normalizeRawSpeakerVoiceEntry(raw: unknown, speaker: string): SpeakerVo
     const preview = previewAudioUrl || audioUrl
     return {
       provider: 'bailian',
+      voiceType,
+      voiceId,
+      ...(preview ? { previewAudioUrl: preview } : {}),
+    }
+  }
+
+  if (provider === 'minimax') {
+    if (!voiceId) {
+      throw new Error(`SPEAKER_VOICE_ENTRY_INVALID_MINIMAX_VOICE_ID: ${speaker}`)
+    }
+    const preview = previewAudioUrl || audioUrl
+    return {
+      provider: 'minimax',
       voiceType,
       voiceId,
       ...(preview ? { previewAudioUrl: preview } : {}),
@@ -151,10 +183,15 @@ export function parseSpeakerVoiceMap(raw: string | null | undefined): SpeakerVoi
 }
 
 function normalizeProviderKey(providerKey: string): SupportedAudioProviderKey | null {
-  if (providerKey === 'fal' || providerKey === 'bailian') {
+  if (providerKey === 'fal' || providerKey === 'bailian' || providerKey === 'minimax') {
     return providerKey
   }
   return null
+}
+
+function toMiniMaxBinding(source: VoiceSource, voiceId: string | null): MiniMaxVoiceGenerationBinding | null {
+  if (!voiceId) return null
+  return { provider: 'minimax', source, voiceId }
 }
 
 function toFalBinding(source: VoiceSource, referenceAudioUrl: string | null): FalVoiceGenerationBinding | null {
@@ -193,6 +230,13 @@ export function resolveVoiceBindingForProvider(params: {
     return toFalBinding('speaker', readTrimmedString(params.speakerVoice.audioUrl))
   }
 
+  if (providerKey === 'minimax') {
+    const fromCharacter = toMiniMaxBinding('character', characterVoiceId)
+    if (fromCharacter) return fromCharacter
+    if (params.speakerVoice?.provider !== 'minimax') return null
+    return toMiniMaxBinding('speaker', readTrimmedString(params.speakerVoice.voiceId))
+  }
+
   const fromCharacter = toBailianBinding('character', characterVoiceId)
   if (fromCharacter) return fromCharacter
   if (params.speakerVoice?.provider !== 'bailian') return null
@@ -219,6 +263,9 @@ export function hasAnyVoiceBinding(params: {
   if (params.speakerVoice.provider === 'fal') {
     return !!readTrimmedString(params.speakerVoice.audioUrl)
   }
+  if (params.speakerVoice.provider === 'minimax') {
+    return !!readTrimmedString(params.speakerVoice.voiceId)
+  }
   return !!readTrimmedString(params.speakerVoice.voiceId)
 }
 
@@ -226,6 +273,9 @@ export function getSpeakerVoicePreviewUrl(speakerVoice?: SpeakerVoiceEntry | nul
   if (!speakerVoice) return null
   if (speakerVoice.provider === 'fal') {
     return readTrimmedString(speakerVoice.audioUrl)
+  }
+  if (speakerVoice.provider === 'minimax') {
+    return readTrimmedString(speakerVoice.previewAudioUrl)
   }
   return readTrimmedString(speakerVoice.previewAudioUrl)
 }

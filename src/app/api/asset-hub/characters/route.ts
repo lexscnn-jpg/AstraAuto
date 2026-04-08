@@ -3,17 +3,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireUserAuth, isErrorResponse } from '@/lib/api-auth'
 import { ApiError, apiHandler } from '@/lib/api-errors'
+import { assertFolderOwnership } from '@/lib/assets/folder-validation'
 import { attachMediaFieldsToGlobalCharacter } from '@/lib/media/attach'
 import { resolveMediaRefFromLegacyValue } from '@/lib/media/service'
 import { PRIMARY_APPEARANCE_INDEX, isArtStyleValue } from '@/lib/constants'
 import { encodeImageUrls } from '@/lib/contracts/image-urls-contract'
 import { resolveTaskLocale } from '@/lib/task/resolve-locale'
 import { normalizeImageGenerationCount } from '@/lib/image-generation/count'
-
-function toObject(value: unknown): Record<string, unknown> {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
-    return value as Record<string, unknown>
-}
+import { toObject } from '@/lib/json-utils'
 
 // 获取用户所有角色（支持 folderId 筛选）
 export const GET = apiHandler(async (request: NextRequest) => {
@@ -87,14 +84,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
         allReferenceImages = [referenceImageUrl]
     }
 
-    if (folderId) {
-        const folder = await prisma.globalAssetFolder.findUnique({
-            where: { id: folderId }
-        })
-        if (!folder || folder.userId !== session.user.id) {
-            throw new ApiError('INVALID_PARAMS')
-        }
-    }
+    await assertFolderOwnership(folderId, session.user.id)
 
     const character = await prisma.globalCharacter.create({
         data: {

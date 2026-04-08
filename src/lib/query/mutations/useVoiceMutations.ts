@@ -243,3 +243,30 @@ export function useUpdateSpeakerVoice(projectId: string) {
             ),
     })
 }
+
+export function useGenerateMusic(projectId: string) {
+    return useMutation({
+        mutationFn: async (payload: {
+            prompt: string
+            lyrics?: string
+            isInstrumental?: boolean
+            model?: string
+        }) => {
+            const response = await requestTaskResponseWithError(
+                `/api/novel-promotion/${projectId}/music-generate`,
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                },
+                'Failed to generate music',
+            )
+            return await resolveTaskResponse<{
+                success?: boolean
+                musicUrl?: string
+                durationMs?: number
+                prompt?: string
+            }>(response)
+        },
+    })
+}

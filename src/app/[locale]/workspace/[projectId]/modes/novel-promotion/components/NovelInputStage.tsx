@@ -75,7 +75,13 @@ export default function NovelInputStage({
   const [localText, setLocalText] = useState(novelText)
   const [stylePresetValue, setStylePresetValue] = useState<string>(DEFAULT_STYLE_PRESET_VALUE)
   const [aiWriteOpen, setAiWriteOpen] = useState(false)
-  const [aiWriteLoading, setAiWriteLoading] = useState(false)
+  const [aiWritePhase, setAiWritePhase] = useState<'input' | 'loading' | 'outline' | 'error'>('input')
+  const [aiWriteProgress, setAiWriteProgress] = useState<number | null>(null)
+  const [aiWriteError, setAiWriteError] = useState<string | null>(null)
+  const [aiWriteElapsed, setAiWriteElapsed] = useState(0)
+  const [aiWriteOutline, setAiWriteOutline] = useState('')
+  const aiWriteElapsedRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const lastAiWritePromptRef = useRef<string>('')
 
   // 当父组件的 novelText 变化（非本地编辑触发）时，同步到本地 state
   useEffect(() => {
@@ -107,25 +113,69 @@ export default function NovelInputStage({
     }
   }, [localText, onNext, onSmartSplit])
 
-  const handleAiWriteStart = useCallback(async (prompt: string) => {
-    if (aiWriteLoading) return
-    setAiWriteLoading(true)
+  const startAiWriteTimer = useCallback(() => {
+    setAiWriteElapsed(0)
+    if (aiWriteElapsedRef.current) clearInterval(aiWriteElapsedRef.current)
+    aiWriteElapsedRef.current = setInterval(() => {
+      setAiWriteElapsed((s) => s + 1)
+    }, 1000)
+  }, [])
+
+  const stopAiWriteTimer = useCallback(() => {
+    if (aiWriteElapsedRef.current) {
+      clearInterval(aiWriteElapsedRef.current)
+      aiWriteElapsedRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => stopAiWriteTimer()
+  }, [stopAiWriteTimer])
+
+  const runGenerateOutline = useCallback(async (prompt: string) => {
+    if (aiWritePhase === 'loading') return
+    lastAiWritePromptRef.current = prompt
+    setAiWritePhase('loading')
+    setAiWriteError(null)
+    setAiWriteProgress(null)
+    startAiWriteTimer()
     try {
       const result = await expandHomeStory({
         apiFetch,
         prompt,
+        mode: 'outline',
+        onTaskUpdate: (update) => {
+          setAiWriteProgress(update.progress)
+        },
       })
-
-      setLocalText(result.expandedText)
-      onNovelTextChange(result.expandedText)
-      setAiWriteOpen(false)
+      setAiWriteOutline(result.expandedText)
+      setAiWritePhase('outline')
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed'
-      window.alert(message)
+      setAiWriteError(message)
+      setAiWritePhase('error')
     } finally {
-      setAiWriteLoading(false)
+      stopAiWriteTimer()
     }
-  }, [aiWriteLoading, onNovelTextChange])
+  }, [aiWritePhase, startAiWriteTimer, stopAiWriteTimer])
+
+  const handleGenerateOutline = useCallback((prompt: string) => {
+    void runGenerateOutline(prompt)
+  }, [runGenerateOutline])
+
+  const handleConfirmOutline = useCallback((outlineText: string) => {
+    setLocalText(outlineText)
+    onNovelTextChange(outlineText)
+    setAiWriteOpen(false)
+    setAiWritePhase('input')
+    setAiWriteOutline('')
+  }, [onNovelTextChange])
+
+  const handleRegenerateOutline = useCallback(() => {
+    if (lastAiWritePromptRef.current) {
+      void runGenerateOutline(lastAiWritePromptRef.current)
+    }
+  }, [runGenerateOutline])
 
   // 下拉中使用的简短标签（低信息密度）
   const ratioUsageTagMap: Record<string, string> = {
@@ -238,10 +288,21 @@ export default function NovelInputStage({
       </div>
       <AiWriteModal
         open={aiWriteOpen}
-        loading={aiWriteLoading}
-        onClose={() => setAiWriteOpen(false)}
-        onStart={(prompt) => void handleAiWriteStart(prompt)}
-        t={(key: string) => homeT(`aiWrite.${key}`)}
+        phase={aiWritePhase}
+        onClose={() => {
+          setAiWriteOpen(false)
+          setAiWritePhase('input')
+          setAiWriteError(null)
+          setAiWriteOutline('')
+        }}
+        onGenerateOutline={handleGenerateOutline}
+        onConfirmOutline={handleConfirmOutline}
+        onRegenerateOutline={handleRegenerateOutline}
+        t={(key: string, values?: Record<string, string | number>) => homeT(`aiWrite.${key}`, values)}
+        progress={aiWriteProgress}
+        error={aiWriteError}
+        elapsedSeconds={aiWriteElapsed}
+        outlineText={aiWriteOutline}
       />
 
       {/* 资产库引导提示 */}

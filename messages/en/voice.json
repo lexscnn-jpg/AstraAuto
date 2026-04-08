@@ -212,6 +212,23 @@
         "uploadSuccess": "Upload successful"
     },
     "voiceDesign": {
+        "tabSystemVoices": "MiniMax System Voices",
+        "tabAiDesign": "AI Generate",
+        "filterGender": "Gender",
+        "filterLang": "Language",
+        "genderFilter": {
+            "all": "All",
+            "male": "Male",
+            "female": "Female",
+            "child": "Child"
+        },
+        "langFilter": {
+            "all": "All",
+            "zh": "Chinese",
+            "en": "English"
+        },
+        "noMatchingVoices": "No matching voices",
+        "selected": "Selected",
         "presets": {
             "maleBroadcaster": "Male Broadcaster",
             "gentleFemale": "Gentle Female",

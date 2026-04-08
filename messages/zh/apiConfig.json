@@ -76,6 +76,7 @@
     "extLipSync": "口型同步",
     "extTTS": "语音合成",
     "extVoiceDesign": "音色设计",
+    "extMusicDesign": "音乐生成",
     "corePlaceholder": "必选配置",
     "extPlaceholder": "暂不启用"
   },
@@ -172,7 +173,8 @@
       "openrouter_step1": "进入 OpenRouter 平台，创建 API Key（必须选择带有图像功能的模型）",
       "fal_step1": "进入 FAL 平台，创建 API Key",
       "google_step1": "进入 Google AI Studio，创建 API Key",
-      "minimax_step1": "进入海螺 MiniMax 平台，获取 API Key",
+      "minimax_step1": "订阅 MiniMax Token Plan 极速版（支持 M2.7-highspeed 文本 / image-01 图像 / Hailuo 视频 / Speech 2.8 语音 / Music 2.5 音乐）",
+      "minimax_step2": "进入 Token Plan 管理页面，获取专属 API Key",
       "vidu_step1": "进入生数科技 Vidu 平台，点击「新建 API Key」",
       "openai_compatible_step1": "填写任意 OpenAI 协议兼容服务的 Base URL 与 API Key",
       "gemini_compatible_step1": "填写任意 Gemini 协议兼容服务的 Base URL 与 API Key",

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireUserAuth, isErrorResponse } from '@/lib/api-auth'
 import { ApiError, apiHandler } from '@/lib/api-errors'
+import { assertFolderOwnership } from '@/lib/assets/folder-validation'
 import { attachMediaFieldsToGlobalLocation } from '@/lib/media/attach'
 import { isArtStyleValue } from '@/lib/constants'
 import { normalizeImageGenerationCount } from '@/lib/image-generation/count'
@@ -65,14 +66,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
         })
     }
 
-    if (folderId) {
-        const folder = await prisma.globalAssetFolder.findUnique({
-            where: { id: folderId }
-        })
-        if (!folder || folder.userId !== session.user.id) {
-            throw new ApiError('INVALID_PARAMS')
-        }
-    }
+    await assertFolderOwnership(folderId, session.user.id)
 
     const location = await prisma.globalLocation.create({
         data: {

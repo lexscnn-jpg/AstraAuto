@@ -13,6 +13,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
   const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
+  const mode = body.mode === 'expand' ? 'expand' : 'outline'
   if (!prompt) {
     throw new ApiError('INVALID_PARAMS')
   }
@@ -23,7 +24,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   }
 
   const dedupeDigest = createHash('sha1')
-    .update(`${session.user.id}:home-story-expand:${prompt}`)
+    .update(`${session.user.id}:home-story-${mode}:${prompt}`)
     .digest('hex')
     .slice(0, 16)
 
@@ -37,9 +38,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
     routePath: '/api/user/ai-story-expand',
     body: {
       prompt,
+      mode,
       analysisModel: userConfig.analysisModel,
     },
-    dedupeKey: `home_ai_story_expand:${dedupeDigest}`,
+    dedupeKey: `home_ai_story_${mode}:${dedupeDigest}`,
     priority: 1,
   })
   if (asyncTaskResponse) return asyncTaskResponse

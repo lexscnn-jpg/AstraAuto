@@ -5,20 +5,12 @@ import { retryFailedStep, getRunById } from '@/lib/run-runtime/service'
 import { resolveRequiredTaskLocale } from '@/lib/task/resolve-locale'
 import { submitTask } from '@/lib/task/submitter'
 import { TASK_TYPE, type TaskType } from '@/lib/task/types'
+import { toObject, normalizeString as readString } from '@/lib/json-utils'
 
 const RETRY_SUPPORTED_TASK_TYPES: ReadonlySet<string> = new Set<string>([
   TASK_TYPE.STORY_TO_SCRIPT_RUN,
   TASK_TYPE.SCRIPT_TO_STORYBOARD_RUN,
 ])
-
-function toObject(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
-  return value as Record<string, unknown>
-}
-
-function readString(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
 
 function resolveTaskType(run: {
   workflowType: string

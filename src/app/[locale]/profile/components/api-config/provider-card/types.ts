@@ -11,6 +11,7 @@ export interface ProviderCardDefaultModels {
   audioModel?: string
   lipSyncModel?: string
   voiceDesignModel?: string
+  musicDesignModel?: string
 }
 
 export interface ProviderCardProps {

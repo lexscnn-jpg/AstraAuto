@@ -85,6 +85,10 @@ export const PROMPT_CATALOG: Record<PromptId, PromptCatalogEntry> = {
     pathStem: 'novel-promotion/ai_story_expand',
     variableKeys: ['input'],
   },
+  [PROMPT_IDS.NP_AI_STORY_OUTLINE]: {
+    pathStem: 'novel-promotion/ai_story_outline',
+    variableKeys: ['input'],
+  },
   [PROMPT_IDS.NP_CHARACTER_CREATE]: {
     pathStem: 'novel-promotion/character_create',
     variableKeys: ['user_input'],
@@ -152,5 +156,38 @@ export const PROMPT_CATALOG: Record<PromptId, PromptCatalogEntry> = {
   [PROMPT_IDS.NP_VOICE_ANALYSIS]: {
     pathStem: 'novel-promotion/voice_analysis',
     variableKeys: ['input', 'characters_lib_name', 'characters_introduction', 'storyboard_json'],
+  },
+
+  [PROMPT_IDS.SD_TOPIC_SELECTION]: {
+    pathStem: 'short-drama/sd_topic_selection',
+    variableKeys: ['genre_preferences', 'target_audience', 'platform'],
+  },
+  [PROMPT_IDS.SD_STORY_OUTLINE]: {
+    pathStem: 'short-drama/sd_story_outline',
+    variableKeys: ['topic_report', 'episode_count', 'tone'],
+  },
+  [PROMPT_IDS.SD_CHARACTER_DEV]: {
+    pathStem: 'short-drama/sd_character_dev',
+    variableKeys: ['story_outline', 'genre'],
+  },
+  [PROMPT_IDS.SD_EPISODE_DIRECTORY]: {
+    pathStem: 'short-drama/sd_episode_directory',
+    variableKeys: ['story_outline', 'characters', 'episode_count'],
+  },
+  [PROMPT_IDS.SD_EPISODE_SCRIPT]: {
+    pathStem: 'short-drama/sd_episode_script',
+    variableKeys: ['episode_number', 'episode_title', 'episode_conflict', 'story_outline', 'characters', 'previous_episode_summary'],
+  },
+  [PROMPT_IDS.SD_QUALITY_REVIEW]: {
+    pathStem: 'short-drama/sd_quality_review',
+    variableKeys: ['episode_script', 'episode_number'],
+  },
+  [PROMPT_IDS.SD_COMPLIANCE_CHECK]: {
+    pathStem: 'short-drama/sd_compliance_check',
+    variableKeys: ['script_content', 'target_market'],
+  },
+  [PROMPT_IDS.SD_OVERSEAS_ADAPT]: {
+    pathStem: 'short-drama/sd_overseas_adapt',
+    variableKeys: ['original_script', 'target_platform', 'target_language'],
   },
 }

@@ -49,6 +49,17 @@ const TASK_TYPE_OWNER_MAP = {
   [TASK_TYPE.ASSET_HUB_AI_MODIFY_LOCATION]: 'tests/unit/worker/asset-hub-ai-modify.test.ts',
   [TASK_TYPE.ASSET_HUB_AI_MODIFY_PROP]: 'tests/unit/helpers/prop-modify-task-registration.test.ts',
   [TASK_TYPE.ASSET_HUB_REFERENCE_TO_CHARACTER]: 'tests/unit/worker/reference-to-character.test.ts',
+
+  [TASK_TYPE.SD_TOPIC_SELECTION]: 'tests/unit/worker/sd-placeholder.test.ts',
+  [TASK_TYPE.SD_STORY_OUTLINE]: 'tests/unit/worker/sd-placeholder.test.ts',
+  [TASK_TYPE.SD_CHARACTER_DEV]: 'tests/unit/worker/sd-placeholder.test.ts',
+  [TASK_TYPE.SD_EPISODE_DIRECTORY]: 'tests/unit/worker/sd-placeholder.test.ts',
+  [TASK_TYPE.SD_EPISODE_SCRIPT]: 'tests/unit/worker/sd-placeholder.test.ts',
+  [TASK_TYPE.SD_QUALITY_REVIEW]: 'tests/unit/worker/sd-placeholder.test.ts',
+  [TASK_TYPE.SD_COMPLIANCE_CHECK]: 'tests/unit/worker/sd-placeholder.test.ts',
+  [TASK_TYPE.SD_OVERSEAS_ADAPT]: 'tests/unit/worker/sd-placeholder.test.ts',
+
+  [TASK_TYPE.MUSIC_GENERATE]: 'tests/unit/worker/music-generate-placeholder.test.ts',
 } as const satisfies Record<TaskType, string>
 
 export const TASK_TYPE_CATALOG: ReadonlyArray<TaskTypeCoverageEntry> = (Object.values(TASK_TYPE) as TaskType[])

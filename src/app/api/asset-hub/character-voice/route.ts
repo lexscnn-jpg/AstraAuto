@@ -14,6 +14,7 @@ interface CharacterVoiceJsonBody {
     voiceDesign?: VoiceDesignPayload
     voiceType?: string | null
     voiceId?: string | null
+    audioBase64?: string | null
     customVoiceUrl?: string | null
 }
 
@@ -37,21 +38,17 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
     const contentType = request.headers.get('content-type') || ''
 
-    // 处理 JSON 请求（AI 声音设计）
+    // 处理 JSON 请求（AI 声音设计 或 系统音色选择）
     if (contentType.includes('application/json')) {
         const body = (await request.json()) as CharacterVoiceJsonBody
-        const { characterId, voiceDesign } = body
+        const characterId = body.characterId
+        const voiceId = body.voiceDesign?.voiceId ?? body.voiceId
+        const audioBase64 = body.voiceDesign?.audioBase64 ?? body.audioBase64
 
-        if (!characterId || !voiceDesign) {
+        if (!characterId || !voiceId) {
             throw new ApiError('INVALID_PARAMS')
         }
 
-        const { voiceId, audioBase64 } = voiceDesign
-        if (!voiceId || !audioBase64) {
-            throw new ApiError('INVALID_PARAMS')
-        }
-
-        // 验证角色属于用户
         const character = await db.globalCharacter.findFirst({
             where: { id: characterId, userId: session.user.id }
         })
@@ -59,25 +56,34 @@ export const POST = apiHandler(async (request: NextRequest) => {
             throw new ApiError('NOT_FOUND')
         }
 
-        const audioBuffer = Buffer.from(audioBase64, 'base64')
-        const key = generateUniqueKey(`global-voice/${session.user.id}/${characterId}`, 'wav')
-        const cosUrl = await uploadObject(audioBuffer, key)
+        if (audioBase64) {
+            const audioBuffer = Buffer.from(audioBase64, 'base64')
+            const key = generateUniqueKey(`global-voice/${session.user.id}/${characterId}`, 'wav')
+            const cosUrl = await uploadObject(audioBuffer, key)
+
+            await db.globalCharacter.update({
+                where: { id: characterId },
+                data: {
+                    voiceType: 'qwen-designed',
+                    voiceId: voiceId,
+                    customVoiceUrl: cosUrl
+                }
+            })
+
+            const signedAudioUrl = getSignedUrl(cosUrl, 7200)
+            return NextResponse.json({ success: true, audioUrl: signedAudioUrl })
+        }
 
         await db.globalCharacter.update({
             where: { id: characterId },
             data: {
-                voiceType: 'qwen-designed',
+                voiceType: 'minimax-system',
                 voiceId: voiceId,
-                customVoiceUrl: cosUrl
+                customVoiceUrl: null
             }
         })
 
-        const signedAudioUrl = getSignedUrl(cosUrl, 7200)
-
-        return NextResponse.json({
-            success: true,
-            audioUrl: signedAudioUrl
-        })
+        return NextResponse.json({ success: true })
     }
 
     // 处理 FormData 请求（文件上传）

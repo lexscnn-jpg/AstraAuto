@@ -30,6 +30,7 @@ import {
 } from '@/lib/assets/services/location-backed-assets'
 import { resolvePropVisualDescription } from '@/lib/assets/prop-description'
 import { confirmProjectLocationBackedSelection } from '@/lib/assets/services/project-location-backed-selection'
+import { toObject, normalizeString, toNumber } from '@/lib/json-utils'
 
 type AssetWriteAccess = {
   scope: AssetScope
@@ -99,20 +100,6 @@ type AssetRemoveInput = {
   kind: Extract<AssetKind, 'location' | 'prop'>
   assetId: string
   access: AssetWriteAccess
-}
-
-function normalizeString(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-function toObject(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
-  return value as Record<string, unknown>
-}
-
-function toNumber(value: unknown): number | null {
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : null
 }
 
 function resolveOptionalArtStyle(body: Record<string, unknown>): ArtStyleValue | undefined {

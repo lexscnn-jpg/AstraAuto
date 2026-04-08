@@ -36,6 +36,14 @@ import { handleAssetHubAIModifyTask } from './handlers/asset-hub-ai-modify'
 import { handleReferenceToCharacterTask } from './handlers/reference-to-character'
 import { handleShotAITask } from './handlers/shot-ai-tasks'
 import { handleCharacterProfileTask } from './handlers/character-profile'
+import { handleSdTopicSelectionTask } from './handlers/sd-topic-selection'
+import { handleSdStoryOutlineTask } from './handlers/sd-story-outline'
+import { handleSdCharacterDevTask } from './handlers/sd-character-dev'
+import { handleSdEpisodeDirectoryTask } from './handlers/sd-episode-directory'
+import { handleSdEpisodeScriptTask } from './handlers/sd-episode-script'
+import { handleSdQualityReviewTask } from './handlers/sd-quality-review'
+import { handleSdComplianceCheckTask } from './handlers/sd-compliance-check'
+import { handleSdOverseasAdaptTask } from './handlers/sd-overseas-adapt'
 
 function readAssetKind(value: Record<string, unknown>): string {
   return typeof value.assetKind === 'string' ? value.assetKind : 'location'
@@ -697,6 +705,22 @@ async function processTextTask(job: Job<TaskJobData>) {
       return await handleRegenerateStoryboardTextTask(job)
     case TASK_TYPE.INSERT_PANEL:
       return await handleInsertPanelTask(job)
+    case TASK_TYPE.SD_TOPIC_SELECTION:
+      return await handleSdTopicSelectionTask(job)
+    case TASK_TYPE.SD_STORY_OUTLINE:
+      return await handleSdStoryOutlineTask(job)
+    case TASK_TYPE.SD_CHARACTER_DEV:
+      return await handleSdCharacterDevTask(job)
+    case TASK_TYPE.SD_EPISODE_DIRECTORY:
+      return await handleSdEpisodeDirectoryTask(job)
+    case TASK_TYPE.SD_EPISODE_SCRIPT:
+      return await handleSdEpisodeScriptTask(job)
+    case TASK_TYPE.SD_QUALITY_REVIEW:
+      return await handleSdQualityReviewTask(job)
+    case TASK_TYPE.SD_COMPLIANCE_CHECK:
+      return await handleSdComplianceCheckTask(job)
+    case TASK_TYPE.SD_OVERSEAS_ADAPT:
+      return await handleSdOverseasAdaptTask(job)
     default:
       throw new Error(`Unsupported text task type: ${job.data.type}`)
   }

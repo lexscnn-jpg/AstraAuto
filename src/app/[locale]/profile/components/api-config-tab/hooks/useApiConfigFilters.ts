@@ -17,7 +17,7 @@ const DYNAMIC_PROVIDER_PREFIXES = ['gemini-compatible', 'openai-compatible']
 const ALWAYS_SHOW_PROVIDERS: string[] = []
 /** 完全不在 UI 中展示的 provider（既不在主列表，也不在折叠区） */
 const HIDDEN_PROVIDER_KEYS = new Set(['siliconflow'])
-const PROVIDER_MODEL_TYPES: Array<'llm' | 'image' | 'video' | 'audio' | 'lipsync'> = ['llm', 'image', 'video', 'audio', 'lipsync']
+const PROVIDER_MODEL_TYPES: Array<'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'music'> = ['llm', 'image', 'video', 'audio', 'lipsync', 'music']
 const DEFAULT_AUDIO_EXCLUDED_MODEL_IDS = new Set([
   'qwen-voice-design',
 ])
@@ -33,12 +33,12 @@ const MODEL_PROVIDER_KEYS = [
   'openai-compatible',
 ]
 
-function isProviderModelType(type: CustomModel['type']): type is 'llm' | 'image' | 'video' | 'audio' | 'lipsync' {
-  return PROVIDER_MODEL_TYPES.includes(type as 'llm' | 'image' | 'video' | 'audio' | 'lipsync')
+function isProviderModelType(type: CustomModel['type']): type is 'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'music' {
+  return PROVIDER_MODEL_TYPES.includes(type as 'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'music')
 }
 
-function isDefaultModelType(type: CustomModel['type']): type is 'llm' | 'image' | 'video' | 'audio' | 'lipsync' {
-  return type === 'llm' || type === 'image' || type === 'video' || type === 'audio' || type === 'lipsync'
+function isDefaultModelType(type: CustomModel['type']): type is 'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'music' {
+  return type === 'llm' || type === 'image' || type === 'video' || type === 'audio' || type === 'lipsync' || type === 'music'
 }
 
 function isAudioDefaultCandidate(model: CustomModel): boolean {
@@ -90,13 +90,14 @@ export function useApiConfigFilters({
   }, [modelProviderKeys, providers])
 
   const enabledModelsByType = useMemo(() => {
-    const grouped: Record<'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'voicedesign', EnabledModelOption[]> = {
+    const grouped: Record<'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'voicedesign' | 'music', EnabledModelOption[]> = {
       llm: [],
       image: [],
       video: [],
       audio: [],
       lipsync: [],
       voicedesign: [],
+      music: [],
     }
 
     const providersById = new Map(providers.map((provider) => [provider.id, provider] as const))
@@ -110,6 +111,12 @@ export function useApiConfigFilters({
       const option: EnabledModelOption = {
         ...model,
         providerName: provider?.name || model.provider,
+      }
+
+      // Music models go to their own group
+      if (model.type === 'music') {
+        grouped.music.push(option)
+        continue
       }
 
       // Voice design models (audio type but excluded from TTS)
@@ -131,6 +138,6 @@ export function useApiConfigFilters({
     modelProviders,
     getModelsForProvider: (providerId: string) =>
       models.filter((model) => model.provider === providerId),
-    getEnabledModelsByType: (type: 'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'voicedesign') => enabledModelsByType[type],
+    getEnabledModelsByType: (type: 'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'voicedesign' | 'music') => enabledModelsByType[type],
   }
 }

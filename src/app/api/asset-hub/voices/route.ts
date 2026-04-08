@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireUserAuth, isErrorResponse } from '@/lib/api-auth'
 import { ApiError, apiHandler } from '@/lib/api-errors'
+import { assertFolderOwnership } from '@/lib/assets/folder-validation'
 import { attachMediaFieldsToGlobalVoice } from '@/lib/media/attach'
 import { resolveMediaRefFromLegacyValue } from '@/lib/media/service'
 
@@ -58,14 +59,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
         throw new ApiError('INVALID_PARAMS')
     }
 
-    if (folderId) {
-        const folder = await prisma.globalAssetFolder.findUnique({
-            where: { id: folderId }
-        })
-        if (!folder || folder.userId !== session.user.id) {
-            throw new ApiError('INVALID_PARAMS')
-        }
-    }
+    await assertFolderOwnership(folderId, session.user.id)
 
     const customVoiceMedia = await resolveMediaRefFromLegacyValue(customVoiceUrl || null)
     const voice = await prisma.globalVoice.create({

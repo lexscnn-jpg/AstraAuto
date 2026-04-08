@@ -283,7 +283,7 @@ export function buildCustomPricingFromModelForm(
 
 function toProviderCardModelType(type: CustomModel['type']): ProviderCardModelType | null {
   if (type === 'llm' || type === 'image' || type === 'video' || type === 'audio') return type
-  if (type === 'lipsync') return 'audio'
+  if (type === 'lipsync' || type === 'music') return 'audio'
   return null
 }
 

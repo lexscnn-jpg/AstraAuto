@@ -76,6 +76,7 @@
     "extLipSync": "Lip Sync",
     "extTTS": "Speech Synthesis",
     "extVoiceDesign": "Voice Design",
+    "extMusicDesign": "Music Generation",
     "corePlaceholder": "Required",
     "extPlaceholder": "Not enabled"
   },
@@ -172,7 +173,8 @@
       "openrouter_step1": "Go to OpenRouter platform and create an API Key (must select models with image capabilities)",
       "fal_step1": "Go to FAL platform and create an API Key",
       "google_step1": "Go to Google AI Studio and create an API Key",
-      "minimax_step1": "Go to MiniMax platform and get an API Key",
+      "minimax_step1": "Subscribe to MiniMax Token Plan Express (M2.7-highspeed text / image-01 / Hailuo video / Speech 2.8 voice / Music 2.5)",
+      "minimax_step2": "Go to Token Plan management page and get your dedicated API Key",
       "vidu_step1": "Go to the Vidu platform and click 'Create API Key'",
       "openai_compatible_step1": "Enter any OpenAI-compatible service Base URL and API key",
       "gemini_compatible_step1": "Enter any Gemini-compatible service Base URL and API key",

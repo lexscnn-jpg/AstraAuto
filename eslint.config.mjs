@@ -24,6 +24,15 @@ const eslintConfig = [
   },
   {
     files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-unused-vars": "warn",
+      "@next/next/no-img-element": "warn",
+      "react-hooks/exhaustive-deps": "warn",
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/components/ui/icons/**"],
     rules: {
       "no-restricted-imports": [

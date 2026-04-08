@@ -15,6 +15,7 @@ export async function handleAiStoryExpandTask(job: Job<TaskJobData>) {
   const payload = (job.data.payload || {}) as Record<string, unknown>
   const promptInput = readText(payload.prompt).trim()
   const analysisModel = readText(payload.analysisModel).trim()
+  const mode = readText(payload.mode) || 'outline'
 
   if (!promptInput) {
     throw new Error('prompt is required')
@@ -23,8 +24,12 @@ export async function handleAiStoryExpandTask(job: Job<TaskJobData>) {
     throw new Error('analysisModel is required')
   }
 
+  const promptId = mode === 'outline'
+    ? PROMPT_IDS.NP_AI_STORY_OUTLINE
+    : PROMPT_IDS.NP_AI_STORY_EXPAND
+
   const prompt = buildPrompt({
-    promptId: PROMPT_IDS.NP_AI_STORY_EXPAND,
+    promptId,
     locale: job.data.locale,
     variables: {
       input: promptInput,
@@ -33,7 +38,7 @@ export async function handleAiStoryExpandTask(job: Job<TaskJobData>) {
 
   await reportTaskProgress(job, 25, {
     stage: 'ai_story_expand_prepare',
-    stageLabel: '准备故事扩写参数',
+    stageLabel: mode === 'outline' ? '准备生成剧本大纲' : '准备故事扩写参数',
     displayMode: 'loading',
   })
   await assertTaskActive(job, 'ai_story_expand_prepare')

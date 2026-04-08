@@ -62,6 +62,17 @@ const TASK_INTENT_BY_TYPE: Record<TaskType, TaskIntent> = {
   [TASK_TYPE.ASSET_HUB_AI_MODIFY_LOCATION]: 'modify',
   [TASK_TYPE.ASSET_HUB_AI_MODIFY_PROP]: 'modify',
   [TASK_TYPE.ASSET_HUB_REFERENCE_TO_CHARACTER]: 'process',
+
+  [TASK_TYPE.SD_TOPIC_SELECTION]: 'process',
+  [TASK_TYPE.SD_STORY_OUTLINE]: 'generate',
+  [TASK_TYPE.SD_CHARACTER_DEV]: 'generate',
+  [TASK_TYPE.SD_EPISODE_DIRECTORY]: 'process',
+  [TASK_TYPE.SD_EPISODE_SCRIPT]: 'generate',
+  [TASK_TYPE.SD_QUALITY_REVIEW]: 'process',
+  [TASK_TYPE.SD_COMPLIANCE_CHECK]: 'process',
+  [TASK_TYPE.SD_OVERSEAS_ADAPT]: 'process',
+
+  [TASK_TYPE.MUSIC_GENERATE]: 'generate',
 }
 
 export function resolveTaskIntent(taskType: string | null | undefined): TaskIntent {

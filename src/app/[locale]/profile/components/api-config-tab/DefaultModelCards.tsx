@@ -7,7 +7,7 @@ import { ModelCapabilityDropdown } from '@/components/ui/config-modals/ModelCapa
 import type { CapabilityValue, ModelCapabilities } from '@/lib/model-config-contract'
 
 // ---------- types ----------
-type ModelType = 'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'voicedesign'
+type ModelType = 'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'voicedesign' | 'music'
 
 interface ModelOption {
     modelKey: string
@@ -27,6 +27,7 @@ type DefaultModelField =
     | 'audioModel'
     | 'lipSyncModel'
     | 'voiceDesignModel'
+    | 'musicDesignModel'
 
 interface DefaultModelCardsProps {
     t: (key: string) => string
@@ -40,6 +41,7 @@ interface DefaultModelCardsProps {
         audioModel?: string
         lipSyncModel?: string
         voiceDesignModel?: string
+        musicDesignModel?: string
     }
     getEnabledModelsByType: (type: ModelType) => ModelOption[]
     parseModelKey: (key: string | undefined | null) => { provider: string; modelId: string } | null
@@ -88,7 +90,9 @@ function computeCapabilityFields(current: ModelOption | null, modelType: keyof M
     if (!current || !current.capabilities) return [] as Array<{ field: string; options: CapabilityValue[] }>
     const namespace = current.capabilities[modelType]
     if (!isRecord(namespace)) return [] as Array<{ field: string; options: CapabilityValue[] }>
-    return Object.entries(namespace)
+    // MusicCapabilities is Record<string, never>; without widening, Object.entries yields `never` values and breaks .every/.length.
+    const namespaceRecord = namespace as Record<string, unknown>
+    return Object.entries(namespaceRecord)
         .filter(([key, value]) => key.endsWith('Options') && Array.isArray(value) && value.every(isCapabilityValue) && value.length > 0)
         .map(([key, value]) => ({
             field: key.slice(0, -'Options'.length),
@@ -248,6 +252,7 @@ export function DefaultModelCards(allProps: DefaultModelCardsProps) {
     const audioModel = resolveModel('audioModel', 'audio', defaultModels, getEnabledModelsByType, parseModelKey, encodeModelKey)
     const lipsyncModel = resolveModel('lipSyncModel', 'lipsync', defaultModels, getEnabledModelsByType, parseModelKey, encodeModelKey)
     const voiceDesignModel = resolveModel('voiceDesignModel', 'voicedesign', defaultModels, getEnabledModelsByType, parseModelKey, encodeModelKey)
+    const musicDesignModel = resolveModel('musicDesignModel', 'music', defaultModels, getEnabledModelsByType, parseModelKey, encodeModelKey)
 
     const pipelineItems: Array<{
         field: DefaultModelField
@@ -426,7 +431,7 @@ export function DefaultModelCards(allProps: DefaultModelCardsProps) {
                     <AppIcon name="cube" className="w-5 h-5 text-emerald-500" />
                     {t('defaultModelSection.extensions')}
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                     {/* Lip Sync */}
                     <div className="glass-surface p-5 rounded-2xl shadow-sm bg-gradient-to-br from-[var(--glass-bg-surface)] to-transparent">
                         <h4 className="text-[13px] font-semibold text-[var(--glass-text-primary)] mb-4">{t('defaultModelSection.extLipSync')}</h4>
@@ -453,6 +458,16 @@ export function DefaultModelCards(allProps: DefaultModelCardsProps) {
                         <SmartSelector
                             field="voiceDesignModel" modelType="voicedesign"
                             options={voiceDesignModel.options} normalizedKey={voiceDesignModel.normalizedKey} current={voiceDesignModel.current}
+                            placeholder={t('defaultModelSection.extPlaceholder')}
+                            locale={locale} t={t} props={allProps}
+                        />
+                    </div>
+                    {/* Music Design */}
+                    <div className="glass-surface p-5 rounded-2xl shadow-sm bg-gradient-to-br from-[var(--glass-bg-surface)] to-transparent">
+                        <h4 className="text-[13px] font-semibold text-[var(--glass-text-primary)] mb-4">{t('defaultModelSection.extMusicDesign')}</h4>
+                        <SmartSelector
+                            field="musicDesignModel" modelType="music"
+                            options={musicDesignModel.options} normalizedKey={musicDesignModel.normalizedKey} current={musicDesignModel.current}
                             placeholder={t('defaultModelSection.extPlaceholder')}
                             locale={locale} t={t} props={allProps}
                         />

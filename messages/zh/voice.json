@@ -212,6 +212,23 @@
         "uploadSuccess": "上传成功"
     },
     "voiceDesign": {
+        "tabSystemVoices": "MiniMax 系统音色",
+        "tabAiDesign": "AI 生成",
+        "filterGender": "性别",
+        "filterLang": "语言",
+        "genderFilter": {
+            "all": "全部",
+            "male": "男声",
+            "female": "女声",
+            "child": "童声"
+        },
+        "langFilter": {
+            "all": "全部",
+            "zh": "中文",
+            "en": "英文"
+        },
+        "noMatchingVoices": "没有匹配的音色",
+        "selected": "已选",
         "presets": {
             "maleBroadcaster": "男播音",
             "gentleFemale": "温柔女",

@@ -269,6 +269,7 @@ model NovelPromotionProject {
   episodes        NovelPromotionEpisode[]
   locations       NovelPromotionLocation[]
   project         Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  shortDramaPlan  ShortDramaSeriesPlan?
 
   @@map("novel_promotion_projects")
 }
@@ -792,6 +793,51 @@ model GraphArtifact {
   @@index([runId, stepKey])
   @@index([artifactType, refId])
   @@map("graph_artifacts")
+}
+
+// ==================== 短剧剧本大师 ====================
+
+model ShortDramaSeriesPlan {
+  id                      String                @id @default(uuid())
+  novelPromotionProjectId String                @unique
+  stage                   String                @default("topic_selection")
+  language                String                @default("zh")
+  topicReport             String?               @db.LongText
+  storyOutline            String?               @db.LongText
+  characters              String?               @db.LongText
+  episodeDirectory        String?               @db.LongText
+  complianceResult        String?               @db.LongText
+  qualityReviews          String?               @db.LongText
+  overseasAdaptation      String?               @db.LongText
+  metadata                String?               @db.Text
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @default(now()) @updatedAt
+  novelPromotionProject   NovelPromotionProject @relation(fields: [novelPromotionProjectId], references: [id], onDelete: Cascade)
+
+  episodes ShortDramaEpisodeScript[]
+
+  @@index([novelPromotionProjectId])
+  @@map("short_drama_series_plans")
+}
+
+model ShortDramaEpisodeScript {
+  id             String                @id @default(uuid())
+  seriesPlanId   String
+  episodeNumber  Int
+  title          String
+  conflict       String?               @db.Text
+  scriptContent  String?               @db.LongText
+  qualityScore   Int?
+  qualityReport  String?               @db.LongText
+  complianceStatus String?
+  status         String                @default("pending")
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @default(now()) @updatedAt
+  seriesPlan     ShortDramaSeriesPlan  @relation(fields: [seriesPlanId], references: [id], onDelete: Cascade)
+
+  @@unique([seriesPlanId, episodeNumber])
+  @@index([seriesPlanId])
+  @@map("short_drama_episode_scripts")
 }
 
 // ==================== 资产中心 ====================

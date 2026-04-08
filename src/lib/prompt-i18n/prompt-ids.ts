@@ -12,6 +12,7 @@ export const PROMPT_IDS = {
   NP_AGENT_STORYBOARD_INSERT: 'np_agent_storyboard_insert',
   NP_AGENT_STORYBOARD_PLAN: 'np_agent_storyboard_plan',
   NP_AI_STORY_EXPAND: 'np_ai_story_expand',
+  NP_AI_STORY_OUTLINE: 'np_ai_story_outline',
   NP_CHARACTER_CREATE: 'np_character_create',
   NP_CHARACTER_DESCRIPTION_UPDATE: 'np_character_description_update',
   NP_CHARACTER_MODIFY: 'np_character_modify',
@@ -29,6 +30,15 @@ export const PROMPT_IDS = {
   NP_SINGLE_PANEL_IMAGE: 'np_single_panel_image',
   NP_STORYBOARD_EDIT: 'np_storyboard_edit',
   NP_VOICE_ANALYSIS: 'np_voice_analysis',
+
+  SD_TOPIC_SELECTION: 'sd_topic_selection',
+  SD_STORY_OUTLINE: 'sd_story_outline',
+  SD_CHARACTER_DEV: 'sd_character_dev',
+  SD_EPISODE_DIRECTORY: 'sd_episode_directory',
+  SD_EPISODE_SCRIPT: 'sd_episode_script',
+  SD_QUALITY_REVIEW: 'sd_quality_review',
+  SD_COMPLIANCE_CHECK: 'sd_compliance_check',
+  SD_OVERSEAS_ADAPT: 'sd_overseas_adapt',
 } as const
 
 export type PromptId = (typeof PROMPT_IDS)[keyof typeof PROMPT_IDS]

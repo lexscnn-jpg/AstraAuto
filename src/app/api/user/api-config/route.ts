@@ -55,6 +55,7 @@ type DefaultModelField =
   | 'audioModel'
   | 'lipSyncModel'
   | 'voiceDesignModel'
+  | 'musicDesignModel'
 
 interface StoredProvider {
   id: string
@@ -124,6 +125,7 @@ interface DefaultModelsPayload {
   audioModel?: string
   lipSyncModel?: string
   voiceDesignModel?: string
+  musicDesignModel?: string
 }
 
 interface WorkflowConcurrencyPayload {
@@ -150,6 +152,7 @@ const DEFAULT_MODEL_FIELDS: DefaultModelField[] = [
   'audioModel',
   'lipSyncModel',
   'voiceDesignModel',
+  'musicDesignModel',
 ]
 const CAPABILITY_MODEL_TYPES: readonly UnifiedModelType[] = [
   'image',
@@ -164,8 +167,9 @@ const BILLABLE_MODEL_TYPE_TO_PRICING_API_TYPE: Readonly<Record<UnifiedModelType,
   video: 'video',
   audio: 'voice',
   lipsync: 'lip-sync',
+  music: null,
 }
-const DEFAULT_FIELD_TO_PRICING_API_TYPE: Readonly<Record<DefaultModelField, 'text' | 'image' | 'video' | 'voice' | 'lip-sync'>> = {
+const DEFAULT_FIELD_TO_PRICING_API_TYPE: Readonly<Record<DefaultModelField, 'text' | 'image' | 'video' | 'voice' | 'lip-sync' | null>> = {
   analysisModel: 'text',
   characterModel: 'image',
   locationModel: 'image',
@@ -175,6 +179,7 @@ const DEFAULT_FIELD_TO_PRICING_API_TYPE: Readonly<Record<DefaultModelField, 'tex
   audioModel: 'voice',
   lipSyncModel: 'lip-sync',
   voiceDesignModel: 'voice',
+  musicDesignModel: null,
 }
 const DEFAULT_LIPSYNC_MODEL_KEY = composeModelKey('fal', 'fal-ai/kling-video/lipsync/audio-to-video')
 
@@ -445,6 +450,7 @@ function isUnifiedModelType(value: unknown): value is UnifiedModelType {
     || value === 'image'
     || value === 'video'
     || value === 'audio'
+    || value === 'music'
     || value === 'lipsync'
   )
 }
@@ -1333,6 +1339,7 @@ function validateDefaultModelPricing(defaultModels: DefaultModelsPayload) {
     if (!parsed) continue
     if (OPTIONAL_PRICING_PROVIDER_KEYS.has(getProviderKey(parsed.provider))) continue
     const apiType = DEFAULT_FIELD_TO_PRICING_API_TYPE[field]
+    if (!apiType) continue
 
     if (!hasBuiltinPricingForModel(apiType, parsed.provider, parsed.modelId)) {
       throw new ApiError('INVALID_PARAMS', {
@@ -1380,6 +1387,10 @@ function sanitizeDefaultModelsForBilling(defaultModels: DefaultModelsPayload): D
     }
 
     const apiType = DEFAULT_FIELD_TO_PRICING_API_TYPE[field]
+    if (!apiType) {
+      sanitized[field] = parsed.modelKey
+      continue
+    }
     sanitized[field] = hasBuiltinPricingForModel(apiType, parsed.provider, parsed.modelId)
       ? parsed.modelKey
       : ''

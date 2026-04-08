@@ -6,15 +6,7 @@ import { resolveTaskLocale } from '@/lib/task/resolve-locale'
 import { isArtStyleValue, type ArtStyleValue } from '@/lib/constants'
 import { normalizeImageGenerationCount } from '@/lib/image-generation/count'
 import { submitAssetGenerateTask } from '@/lib/assets/services/asset-actions'
-
-function toObject(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
-  return value as Record<string, unknown>
-}
-
-function normalizeString(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
+import { toObject, normalizeString } from '@/lib/json-utils'
 
 export const POST = apiHandler(async (
   request: NextRequest,

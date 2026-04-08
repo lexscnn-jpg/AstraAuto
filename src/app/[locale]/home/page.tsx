@@ -4,7 +4,7 @@
  * 首页 - 创作中心
  * 用户登录后的主入口页面：快速创作 + 最近项目
  */
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import Navbar from '@/components/Navbar'
@@ -55,7 +55,13 @@ export default function HomePage() {
   const [createLoading, setCreateLoading] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
   const [aiWriteOpen, setAiWriteOpen] = useState(false)
-  const [aiWriteLoading, setAiWriteLoading] = useState(false)
+  const [aiWritePhase, setAiWritePhase] = useState<'input' | 'loading' | 'outline' | 'error'>('input')
+  const [aiWriteProgress, setAiWriteProgress] = useState<number | null>(null)
+  const [aiWriteError, setAiWriteError] = useState<string | null>(null)
+  const [aiWriteElapsed, setAiWriteElapsed] = useState(0)
+  const [aiWriteOutline, setAiWriteOutline] = useState('')
+  const aiWriteElapsedRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const lastAiWritePromptRef = useRef<string>('')
 
   // 鉴权
   useEffect(() => {
@@ -118,25 +124,68 @@ export default function HomePage() {
     }
   }
 
-  // AI 帮我写 — 直接生成文本并回填首页输入框
-  const handleAiWriteStart = async (prompt: string) => {
-    if (aiWriteLoading) return
-    setAiWriteLoading(true)
+  const startAiWriteElapsedTimer = useCallback(() => {
+    setAiWriteElapsed(0)
+    if (aiWriteElapsedRef.current) clearInterval(aiWriteElapsedRef.current)
+    aiWriteElapsedRef.current = setInterval(() => {
+      setAiWriteElapsed((s) => s + 1)
+    }, 1000)
+  }, [])
+
+  const stopAiWriteElapsedTimer = useCallback(() => {
+    if (aiWriteElapsedRef.current) {
+      clearInterval(aiWriteElapsedRef.current)
+      aiWriteElapsedRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => stopAiWriteElapsedTimer()
+  }, [stopAiWriteElapsedTimer])
+
+  const runGenerateOutline = useCallback(async (prompt: string) => {
+    if (aiWritePhase === 'loading') return
+    lastAiWritePromptRef.current = prompt
+    setAiWritePhase('loading')
+    setAiWriteError(null)
+    setAiWriteProgress(null)
+    startAiWriteElapsedTimer()
     try {
       const result = await expandHomeStory({
         apiFetch,
         prompt,
+        mode: 'outline',
+        onTaskUpdate: (update) => {
+          setAiWriteProgress(update.progress)
+        },
       })
-
-      setInputValue(result.expandedText)
-      setAiWriteOpen(false)
+      setAiWriteOutline(result.expandedText)
+      setAiWritePhase('outline')
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed'
-      window.alert(message)
+      setAiWriteError(message)
+      setAiWritePhase('error')
     } finally {
-      setAiWriteLoading(false)
+      stopAiWriteElapsedTimer()
     }
-  }
+  }, [aiWritePhase, startAiWriteElapsedTimer, stopAiWriteElapsedTimer])
+
+  const handleGenerateOutline = useCallback((prompt: string) => {
+    void runGenerateOutline(prompt)
+  }, [runGenerateOutline])
+
+  const handleConfirmOutline = useCallback((outlineText: string) => {
+    setInputValue(outlineText)
+    setAiWriteOpen(false)
+    setAiWritePhase('input')
+    setAiWriteOutline('')
+  }, [])
+
+  const handleRegenerateOutline = useCallback(() => {
+    if (lastAiWritePromptRef.current) {
+      void runGenerateOutline(lastAiWritePromptRef.current)
+    }
+  }, [runGenerateOutline])
 
   // 比例选项（带推荐标签）
   const ratioOptions = useMemo(
@@ -308,10 +357,21 @@ export default function HomePage() {
         {/* AI 帮我写模态框 */}
         <AiWriteModal
           open={aiWriteOpen}
-          loading={aiWriteLoading}
-          onClose={() => setAiWriteOpen(false)}
-          onStart={(prompt) => void handleAiWriteStart(prompt)}
-          t={(key: string) => t(`aiWrite.${key}`)}
+          phase={aiWritePhase}
+          onClose={() => {
+            setAiWriteOpen(false)
+            setAiWritePhase('input')
+            setAiWriteError(null)
+            setAiWriteOutline('')
+          }}
+          onGenerateOutline={handleGenerateOutline}
+          onConfirmOutline={handleConfirmOutline}
+          onRegenerateOutline={handleRegenerateOutline}
+          t={(key: string, values?: Record<string, string | number>) => t(`aiWrite.${key}`, values)}
+          progress={aiWriteProgress}
+          error={aiWriteError}
+          elapsedSeconds={aiWriteElapsed}
+          outlineText={aiWriteOutline}
         />
       </main>
 

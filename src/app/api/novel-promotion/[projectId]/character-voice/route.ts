@@ -58,49 +58,55 @@ export const POST = apiHandler(async (
 
   const contentType = request.headers.get('content-type') || ''
 
-  // 处理 JSON 请求（AI 声音设计）
+  // 处理 JSON 请求（AI 声音设计 或 系统音色选择）
   if (contentType.includes('application/json')) {
     const body = await request.json()
-    const { characterId, voiceDesign } = body
+    const characterId = body.characterId as string | undefined
+    const voiceId = (body.voiceDesign?.voiceId ?? body.voiceId) as string | undefined
+    const audioBase64 = (body.voiceDesign?.audioBase64 ?? body.audioBase64) as string | undefined
 
-    if (!characterId || !voiceDesign) {
+    if (!characterId || !voiceId) {
       throw new ApiError('INVALID_PARAMS')
     }
 
-    const { voiceId, audioBase64 } = voiceDesign
-    if (!voiceId || !audioBase64) {
-      throw new ApiError('INVALID_PARAMS')
+    if (audioBase64) {
+      const audioBuffer = Buffer.from(audioBase64, 'base64')
+      const key = generateUniqueKey(`voice/custom/${projectId}/${characterId}`, 'wav')
+      const cosUrl = await uploadObject(audioBuffer, key)
+
+      const character = await prisma.novelPromotionCharacter.update({
+        where: { id: characterId },
+        data: {
+          voiceType: 'qwen-designed',
+          voiceId: voiceId,
+          customVoiceUrl: cosUrl
+        }
+      })
+
+      _ulogInfo(`Character ${characterId} AI-designed voice saved: ${cosUrl}, voiceId: ${voiceId}`)
+      const signedAudioUrl = getSignedUrl(cosUrl, 7200)
+
+      return NextResponse.json({
+        success: true,
+        audioUrl: signedAudioUrl,
+        character: { ...character, customVoiceUrl: signedAudioUrl }
+      })
     }
 
-    // 解码 base64 音频
-    const audioBuffer = Buffer.from(audioBase64, 'base64')
-
-    // 上传到COS
-    const key = generateUniqueKey(`voice/custom/${projectId}/${characterId}`, 'wav')
-    const cosUrl = await uploadObject(audioBuffer, key)
-
-    // 更新角色音色设置
     const character = await prisma.novelPromotionCharacter.update({
       where: { id: characterId },
       data: {
-        voiceType: 'qwen-designed',
-        voiceId: voiceId,  // 保存 AI 生成的 voice ID
-        customVoiceUrl: cosUrl
+        voiceType: 'minimax-system',
+        voiceId: voiceId,
+        customVoiceUrl: null
       }
     })
 
-    _ulogInfo(`Character ${characterId} AI-designed voice saved: ${cosUrl}, voiceId: ${voiceId}`)
-
-    // 返回签名URL
-    const signedAudioUrl = getSignedUrl(cosUrl, 7200)
+    _ulogInfo(`Character ${characterId} minimax-system voice set: ${voiceId}`)
 
     return NextResponse.json({
       success: true,
-      audioUrl: signedAudioUrl,
-      character: {
-        ...character,
-        customVoiceUrl: signedAudioUrl
-      }
+      character: { ...character }
     })
   }
 

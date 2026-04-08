@@ -6,11 +6,7 @@ import { listTaskLifecycleEvents, publishTaskEvent } from '@/lib/task/publisher'
 import { cancelTask, getTaskById } from '@/lib/task/service'
 import { TASK_EVENT_TYPE } from '@/lib/task/types'
 import { normalizeTaskError } from '@/lib/errors/normalize'
-
-function toObject(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
-  return value as Record<string, unknown>
-}
+import { toObject } from '@/lib/json-utils'
 
 export const GET = apiHandler(async (
   request: NextRequest,

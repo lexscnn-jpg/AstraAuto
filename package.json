@@ -1,6 +1,14 @@
 {
-  "name": "waoowaoo",
-  "version": "0.4.1",
+  "name": "astraauto",
+  "version": "0.5.0",
+  "description": "AI-powered short drama production platform",
+  "author": "AstraAuto",
+  "license": "AGPL-3.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lexscnn-jpg/AstraAuto.git"
+  },
+  "homepage": "https://github.com/lexscnn-jpg/AstraAuto",
   "private": true,
   "engines": {
     "node": ">=18.18.0",

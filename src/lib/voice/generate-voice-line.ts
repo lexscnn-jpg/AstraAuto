@@ -6,6 +6,7 @@ import { normalizeToBase64ForGeneration } from '@/lib/media/outbound-image'
 import { extractStorageKey, getSignedUrl, toFetchableUrl, uploadObject } from '@/lib/storage'
 import { resolveStorageKeyFromMediaValue } from '@/lib/media/service'
 import { synthesizeWithBailianTTS } from '@/lib/providers/bailian'
+import { synthesizeWithMiniMaxTTS } from '@/lib/providers/minimax'
 import {
   parseSpeakerVoiceMap,
   resolveVoiceBindingForProvider,
@@ -260,6 +261,26 @@ export async function generateVoiceLine(params: {
     generated = {
       audioData,
       audioDuration: result.audioDuration ?? getWavDurationFromBuffer(audioData),
+    }
+  } else if (providerKey === 'minimax') {
+    const minimaxVoiceId = voiceBinding?.provider === 'minimax'
+      ? voiceBinding.voiceId
+      : null
+    if (!minimaxVoiceId) {
+      throw new Error('请先为该发言人绑定 MiniMax 音色（系统音色或 AI 设计音色）')
+    }
+    const { apiKey } = await getProviderConfig(params.userId, audioSelection.provider)
+    const result = await synthesizeWithMiniMaxTTS({
+      text,
+      voiceId: minimaxVoiceId,
+      modelId: audioSelection.modelId,
+    }, apiKey)
+    if (!result.success || !result.audioData) {
+      throw new Error(result.error || 'MINIMAX_TTS_FAILED')
+    }
+    generated = {
+      audioData: result.audioData,
+      audioDuration: result.audioDuration ?? getWavDurationFromBuffer(result.audioData),
     }
   } else {
     throw new Error(`AUDIO_PROVIDER_UNSUPPORTED: ${audioSelection.provider}`)

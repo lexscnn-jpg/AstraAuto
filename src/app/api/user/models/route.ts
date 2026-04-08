@@ -51,6 +51,7 @@ interface UserModelsPayload {
   video: UserModelOption[]
   audio: UserModelOption[]
   lipsync: UserModelOption[]
+  music: UserModelOption[]
 }
 
 const AUDIO_MODEL_EXCLUDED_IDS = new Set([
@@ -64,6 +65,7 @@ function isUnifiedModelType(type: unknown): type is UnifiedModelType {
     || type === 'video'
     || type === 'audio'
     || type === 'lipsync'
+    || type === 'music'
   )
 }
 
@@ -195,6 +197,7 @@ export const GET = apiHandler(async () => {
     video: [],
     audio: [],
     lipsync: [],
+    music: [],
   }
 
   for (const model of modelsRaw) {
@@ -238,5 +241,6 @@ export const GET = apiHandler(async () => {
     video: dedupeByModelKey(grouped.video),
     audio: dedupeByModelKey(grouped.audio),
     lipsync: dedupeByModelKey(grouped.lipsync),
+    music: dedupeByModelKey(grouped.music),
   } satisfies UserModelsPayload)
 })

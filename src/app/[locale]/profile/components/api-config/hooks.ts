@@ -34,6 +34,7 @@ interface DefaultModels {
     audioModel?: string
     lipSyncModel?: string
     voiceDesignModel?: string
+    musicDesignModel?: string
 }
 
 interface WorkflowConcurrency {
@@ -618,7 +619,7 @@ export function useProviders(): UseProvidersReturn {
                 setDefaultModels(prevDefaults => {
                     const updates: DefaultModels = { ...prevDefaults }
                     const remainingModelKeys = new Set(nextModels.map(m => m.modelKey))
-                        ; (['analysisModel', 'characterModel', 'locationModel', 'storyboardModel', 'editModel', 'videoModel', 'audioModel', 'lipSyncModel', 'voiceDesignModel'] as const)
+                        ; (['analysisModel', 'characterModel', 'locationModel', 'storyboardModel', 'editModel', 'videoModel', 'audioModel', 'lipSyncModel', 'voiceDesignModel', 'musicDesignModel'] as const)
                             .forEach(field => {
                                 const current = updates[field]
                                 if (current && !remainingModelKeys.has(current)) {
@@ -698,7 +699,7 @@ export function useProviders(): UseProvidersReturn {
         if (nextModelKey && nextModelKey !== modelKey) {
             setDefaultModels(prev => {
                 const next = { ...prev }
-                    ; (['analysisModel', 'characterModel', 'locationModel', 'storyboardModel', 'editModel', 'videoModel', 'audioModel', 'lipSyncModel', 'voiceDesignModel'] as const)
+                    ; (['analysisModel', 'characterModel', 'locationModel', 'storyboardModel', 'editModel', 'videoModel', 'audioModel', 'lipSyncModel', 'voiceDesignModel', 'musicDesignModel'] as const)
                         .forEach(field => {
                             if (next[field] === modelKey) next[field] = nextModelKey
                         })
@@ -743,7 +744,7 @@ export function useProviders(): UseProvidersReturn {
                 setDefaultModels(prevDefaults => {
                     const nextDefaults = { ...prevDefaults }
                     const remainingModelKeys = new Set(nextModels.map(m => m.modelKey))
-                        ; (['analysisModel', 'characterModel', 'locationModel', 'storyboardModel', 'editModel', 'videoModel', 'audioModel', 'lipSyncModel', 'voiceDesignModel'] as const)
+                        ; (['analysisModel', 'characterModel', 'locationModel', 'storyboardModel', 'editModel', 'videoModel', 'audioModel', 'lipSyncModel', 'voiceDesignModel', 'musicDesignModel'] as const)
                             .forEach(field => {
                                 const current = nextDefaults[field]
                                 if (current && !remainingModelKeys.has(current)) {

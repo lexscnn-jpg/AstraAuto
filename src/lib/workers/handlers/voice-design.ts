@@ -5,6 +5,7 @@ import {
   validateVoicePrompt,
   type VoiceDesignInput,
 } from '@/lib/providers/bailian/voice-design'
+import { createMiniMaxVoiceDesign } from '@/lib/providers/minimax/voice-design'
 import { getProviderConfig } from '@/lib/api-config'
 import { reportTaskProgress } from '@/lib/workers/shared'
 import { assertTaskActive } from '@/lib/workers/utils'
@@ -21,6 +22,13 @@ function readLanguage(value: unknown): 'zh' | 'en' {
   return value === 'en' ? 'en' : 'zh'
 }
 
+function readVoiceDesignProvider(value: unknown): 'bailian' | 'minimax' {
+  if (typeof value === 'string' && value.trim().toLowerCase() === 'minimax') {
+    return 'minimax'
+  }
+  return 'bailian'
+}
+
 export async function handleVoiceDesignTask(job: Job<TaskJobData>) {
   const payload = (job.data.payload || {}) as Record<string, unknown>
   const voicePrompt = readRequiredString(payload.voicePrompt, 'voicePrompt')
@@ -29,6 +37,7 @@ export async function handleVoiceDesignTask(job: Job<TaskJobData>) {
     ? payload.preferredName.trim()
     : 'custom_voice'
   const language = readLanguage(payload.language)
+  const voiceDesignProvider = readVoiceDesignProvider(payload.voiceDesignProvider)
 
   const promptValidation = validateVoicePrompt(voicePrompt)
   if (!promptValidation.valid) {
@@ -45,6 +54,40 @@ export async function handleVoiceDesignTask(job: Job<TaskJobData>) {
     displayMode: 'detail',
   })
   await assertTaskActive(job, 'voice_design_submit')
+
+  const taskType = job.data.type === TASK_TYPE.ASSET_HUB_VOICE_DESIGN
+    ? TASK_TYPE.ASSET_HUB_VOICE_DESIGN
+    : TASK_TYPE.VOICE_DESIGN
+
+  if (voiceDesignProvider === 'minimax') {
+    const { apiKey } = await getProviderConfig(job.data.userId, 'minimax')
+    const designed = await createMiniMaxVoiceDesign({
+      prompt: voicePrompt,
+      previewText,
+    }, apiKey)
+    if (!designed.success) {
+      throw new Error(designed.error || '声音设计失败')
+    }
+
+    const audioBase64 = designed.audioHex
+      ? Buffer.from(designed.audioHex, 'hex').toString('base64')
+      : undefined
+
+    await reportTaskProgress(job, 96, {
+      stage: 'voice_design_done',
+      stageLabel: '声音设计完成',
+      displayMode: 'detail',
+    })
+
+    return {
+      success: true,
+      voiceId: designed.voiceId,
+      targetModel: 'minimax-speech-2.8',
+      audioBase64,
+      provider: 'minimax',
+      taskType,
+    }
+  }
 
   const { apiKey } = await getProviderConfig(job.data.userId, 'bailian')
   const input: VoiceDesignInput = {
@@ -73,6 +116,7 @@ export async function handleVoiceDesignTask(job: Job<TaskJobData>) {
     responseFormat: designed.responseFormat,
     usageCount: designed.usageCount,
     requestId: designed.requestId,
-    taskType: job.data.type === TASK_TYPE.ASSET_HUB_VOICE_DESIGN ? TASK_TYPE.ASSET_HUB_VOICE_DESIGN : TASK_TYPE.VOICE_DESIGN,
+    provider: 'bailian',
+    taskType,
   }
 }

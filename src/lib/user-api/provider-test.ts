@@ -432,7 +432,7 @@ async function testGoogleOfficial(apiKey: string): Promise<TestProviderResult> {
   await setProxy()
   console.log('[provider-test] testGoogleOfficial')
   const steps: TestStep[] = []
-  const model = 'gemini-3-flash-preview'
+  const model = 'gemini-2.5-flash'
 
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
@@ -545,7 +545,7 @@ async function testOpenRouterProvider(apiKey: string): Promise<TestProviderResul
 
 async function testMiniMaxProvider(apiKey: string): Promise<TestProviderResult> {
   const steps: TestStep[] = []
-  const model = 'MiniMax-M2.5'
+  const model = 'MiniMax-M2.7-highspeed'
 
   try {
     const client = new OpenAI({

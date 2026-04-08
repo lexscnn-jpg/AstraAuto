@@ -78,6 +78,17 @@ export const TASK_TYPE = {
   ASSET_HUB_AI_MODIFY_LOCATION: 'asset_hub_ai_modify_location',
   ASSET_HUB_AI_MODIFY_PROP: 'asset_hub_ai_modify_prop',
   ASSET_HUB_REFERENCE_TO_CHARACTER: 'asset_hub_reference_to_character',
+
+  SD_TOPIC_SELECTION: 'sd_topic_selection',
+  SD_STORY_OUTLINE: 'sd_story_outline',
+  SD_CHARACTER_DEV: 'sd_character_dev',
+  SD_EPISODE_DIRECTORY: 'sd_episode_directory',
+  SD_EPISODE_SCRIPT: 'sd_episode_script',
+  SD_QUALITY_REVIEW: 'sd_quality_review',
+  SD_COMPLIANCE_CHECK: 'sd_compliance_check',
+  SD_OVERSEAS_ADAPT: 'sd_overseas_adapt',
+
+  MUSIC_GENERATE: 'music_generate',
 } as const
 
 export type TaskType = (typeof TASK_TYPE)[keyof typeof TASK_TYPE]

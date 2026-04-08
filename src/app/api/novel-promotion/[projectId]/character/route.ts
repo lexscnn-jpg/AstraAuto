@@ -11,15 +11,7 @@ import {
   collectBailianManagedVoiceIds,
   cleanupUnreferencedBailianVoices,
 } from '@/lib/providers/bailian'
-
-function toObject(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
-  return value as Record<string, unknown>
-}
-
-function normalizeString(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
+import { toObject, normalizeString } from '@/lib/json-utils'
 
 // 更新角色信息（名字或介绍）
 export const PATCH = apiHandler(async (

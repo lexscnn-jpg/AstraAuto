@@ -107,6 +107,8 @@ const ROUTE_FILES = [
   'src/app/api/novel-promotion/[projectId]/location/route.ts',
   'src/app/api/novel-promotion/[projectId]/modify-asset-image/route.ts',
   'src/app/api/novel-promotion/[projectId]/modify-storyboard-image/route.ts',
+  'src/app/api/novel-promotion/[projectId]/music-generate/route.ts',
+  'src/app/api/novel-promotion/[projectId]/short-drama/route.ts',
   'src/app/api/novel-promotion/[projectId]/panel-link/route.ts',
   'src/app/api/novel-promotion/[projectId]/panel-variant/route.ts',
   'src/app/api/novel-promotion/[projectId]/panel/route.ts',

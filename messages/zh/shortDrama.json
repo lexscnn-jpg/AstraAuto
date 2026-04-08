@@ -1,0 +1,80 @@
+{
+  "title": "短剧剧本大师",
+  "subtitle": "从选题到剧本的一站式创作",
+  "steps": {
+    "topicSelection": "选题立项",
+    "storyOutline": "故事大纲",
+    "characterDev": "角色开发",
+    "episodeDirectory": "分集目录",
+    "episodeScript": "分集撰写",
+    "qualityReview": "质量自检",
+    "complianceCheck": "合规审核",
+    "overseasAdapt": "出海适配"
+  },
+  "topicSelection": {
+    "title": "选题立项",
+    "description": "选择题材、确定受众和平台，生成选题报告",
+    "genreLabel": "题材偏好",
+    "genrePlaceholder": "输入题材偏好，如：霸总甜宠、战神归来、重生复仇...",
+    "audienceLabel": "目标受众",
+    "audiencePlaceholder": "如：女频 18-35 岁",
+    "platformLabel": "目标平台",
+    "platformPlaceholder": "如：抖音、ReelShort、DramaBox",
+    "generate": "生成选题报告"
+  },
+  "storyOutline": {
+    "title": "故事大纲",
+    "description": "基于选题报告，生成三幕式结构大纲",
+    "episodeCountLabel": "总集数",
+    "toneLabel": "基调",
+    "generate": "生成大纲"
+  },
+  "characterDev": {
+    "title": "角色开发",
+    "description": "基于大纲生成角色体系、关系图和弧线",
+    "generate": "生成角色体系"
+  },
+  "episodeDirectory": {
+    "title": "分集目录",
+    "description": "生成全剧分集目录，标注关键集和付费卡点",
+    "generate": "生成分集目录"
+  },
+  "episodeScript": {
+    "title": "分集撰写",
+    "description": "逐集生成专业格式剧本",
+    "episodeNumber": "集数",
+    "generate": "生成剧本",
+    "generateBatch": "批量生成"
+  },
+  "qualityReview": {
+    "title": "质量自检",
+    "description": "五维度质量评估和优化建议",
+    "generate": "开始自检"
+  },
+  "complianceCheck": {
+    "title": "合规审核",
+    "description": "内容安全和法规合规检查",
+    "targetMarketLabel": "目标市场",
+    "generate": "开始审核"
+  },
+  "overseasAdapt": {
+    "title": "出海适配",
+    "description": "将中文剧本转化为海外市场版本",
+    "platformLabel": "目标平台",
+    "languageLabel": "目标语言",
+    "generate": "开始适配"
+  },
+  "status": {
+    "pending": "未开始",
+    "inProgress": "进行中",
+    "completed": "已完成",
+    "failed": "失败"
+  },
+  "actions": {
+    "next": "下一步",
+    "previous": "上一步",
+    "regenerate": "重新生成",
+    "export": "导出剧本",
+    "reset": "重置"
+  }
+}

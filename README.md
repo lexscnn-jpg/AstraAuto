@@ -1,29 +1,20 @@
-<p align="center">
-  <a href="https://www.waoowaoo.com/">
-    <img src="images/cta-banner.png" alt="🚀 探索 AI 影视的下一代创作流 | 立即加入 waoowaoo 在线网页版内测候补" width="800">
-  </a>
-</p>
 
-<p align="center">
-  <img src="public/banner.png" alt="waoowaoo" width="600">
-</p>
 
-<h1 align="center">waoowaoo AI 影视 Studio</h1>
 
-<p align="center">
-  一款基于 AI 技术的短剧/漫画视频制作工具，支持从小说文本自动生成分镜、角色、场景，并制作成完整视频。
-</p>
 
-<p align="center">
-  <a href="README_en.md">English</a> · <a href="https://www.waoowaoo.com/">加入内测候补</a> · <a href="https://github.com/saturndec/waoowaoo/issues">反馈问题</a>
-</p>
+# AstraAuto - AI 短剧制作平台
+
+一款基于 AI 技术的短剧/漫画视频制作工具，支持从小说文本自动生成分镜、角色、场景，并制作成完整视频。
+
+[English](README_en.md) · [加入内测候补](https://github.com/lexscnn-jpg/AstraAuto) · [反馈问题](https://github.com/lexscnn-jpg/AstraAuto/issues)
 
 > [!IMPORTANT]
 > ⚠️ **测试版声明**：本项目目前处于测试初期阶段，由于暂时只有我一个人开发，存在部分 bug 和不完善之处。我们正在快速迭代更新中，**欢迎进群反馈问题和需求，及时关注项目更新！目前更新会非常频繁，后续会增加大量新功能以及优化效果，我们的目标是成为行业最强AI工具！**
 
-<img src="https://github.com/user-attachments/assets/2b3fc495-9812-493a-8dbc-5bec4757df31" width="30%">
+
 
 ---
+
 ## ✨ 功能特性
 
 - 🎬 **AI 剧本分析** — 自动解析小说，提取角色、场景、剧情
@@ -44,7 +35,7 @@
 
 ```bash
 # 下载 docker-compose.yml
-curl -O https://raw.githubusercontent.com/saturndec/waoowaoo/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/lexscnn-jpg/AstraAuto/main/docker-compose.yml
 
 # 启动所有服务
 docker compose up -d
@@ -54,8 +45,8 @@ docker compose up -d
 
 ```bash
 docker compose down -v
-docker rmi ghcr.io/saturndec/waoowaoo:latest
-curl -O https://raw.githubusercontent.com/saturndec/waoowaoo/main/docker-compose.yml
+docker rmi ghcr.io/lexscnn-jpg/astraauto:latest
+curl -O https://raw.githubusercontent.com/lexscnn-jpg/AstraAuto/main/docker-compose.yml
 docker compose up -d
 ```
 
@@ -64,12 +55,13 @@ docker compose up -d
 ### 方式二：克隆仓库 + Docker 构建（完全控制）
 
 ```bash
-git clone https://github.com/saturndec/waoowaoo.git
-cd waoowaoo
+git clone https://github.com/lexscnn-jpg/AstraAuto.git
+cd AstraAuto
 docker compose up -d
 ```
 
 更新版本：
+
 ```bash
 git pull
 docker compose down && docker compose up -d --build
@@ -78,8 +70,8 @@ docker compose down && docker compose up -d --build
 ### 方式三：本地开发模式（开发者）
 
 ```bash
-git clone https://github.com/saturndec/waoowaoo.git
-cd waoowaoo
+git clone https://github.com/lexscnn-jpg/AstraAuto.git
+cd AstraAuto
 
 # 复制环境变量配置文件（必须在 npm install 之前完成）
 cp .env.example .env
@@ -110,9 +102,11 @@ npm run dev
 
 > [!TIP]
 > **如果遇到网页卡顿**：HTTP 模式下浏览器可能限制并发连接。可安装 [Caddy](https://caddyserver.com/docs/install) 启用 HTTPS：
+>
 > ```bash
 > caddy run --config Caddyfile
 > ```
+>
 > 然后访问 [https://localhost:1443](https://localhost:1443)
 
 ---
@@ -137,10 +131,10 @@ npm run dev
 
 ## 📦 页面功能预览
 
-![4f7b913264f7f26438c12560340e958c67fa833a](https://github.com/user-attachments/assets/fa0e9c57-9ea0-4df3-893e-b76c4c9d304b)
-![67509361cbe6809d2496a550de5733b9f99a9702](https://github.com/user-attachments/assets/f2fb6a64-5ba8-4896-a064-be0ded213e42)
-![466e13c8fd1fc799d8f588c367ebfa24e1e99bf7](https://github.com/user-attachments/assets/09bbff39-e535-4c67-80a9-69421c3b05ee)
-![c067c197c20b0f1de456357c49cdf0b0973c9b31](https://github.com/user-attachments/assets/688e3147-6e95-43b0-b9e7-dd9af40db8a0)
+4f7b913264f7f26438c12560340e958c67fa833a
+67509361cbe6809d2496a550de5733b9f99a9702
+466e13c8fd1fc799d8f588c367ebfa24e1e99bf7
+c067c197c20b0f1de456357c49cdf0b0973c9b31
 
 ---
 
@@ -148,14 +142,20 @@ npm run dev
 
 本项目由核心团队独立维护。欢迎你通过以下方式参与：
 
-- 🐛 提交 [Issue](https://github.com/saturndec/waoowaoo/issues) 反馈 Bug
-- 💡 提交 [Issue](https://github.com/saturndec/waoowaoo/issues) 提出功能建议
+- 🐛 提交 [Issue](https://github.com/lexscnn-jpg/AstraAuto/issues) 反馈 Bug
+- 💡 提交 [Issue](https://github.com/lexscnn-jpg/AstraAuto/issues) 提出功能建议
 - 🔧 提交 Pull Request 供参考 — 我们会认真审阅每一个 PR 的思路，但最终由团队自行实现修复，不会直接合并外部 PR
 
 ---
 
-**Made with ❤️ by waoowaoo team**
+**Made with ❤️ by AstraAuto Team**
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=saturndec/waoowaoo&type=date&legend=top-left)](https://www.star-history.com/#saturndec/waoowaoo&type=date&legend=top-left)
+[Star History Chart](https://www.star-history.com/#lexscnn-jpg/AstraAuto&type=date&legend=top-left)
+
+---
+
+## 许可证
+
+本项目采用 [GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html)（AGPL-3.0）开源许可。

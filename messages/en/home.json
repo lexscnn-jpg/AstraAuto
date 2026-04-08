@@ -16,11 +16,25 @@
   "aiWrite": {
     "trigger": "AI Write",
     "modalTitle": "AI Writing Assistant",
-    "modalSubtitle": "Enter your idea and let AI generate a complete story",
+    "modalSubtitle": "Enter your idea, AI generates a 65-80 episode outline",
     "inputLabel": "Enter your creative idea",
-    "placeholder": "Enter keywords, story outline, or a short idea...\n\ne.g.\n• ancient palace, revenge, mystery, female lead\n• Act 1: The heroine returns to the capital; Act 2: A chance encounter at the royal banquet",
-    "hint": "💡 You can enter keywords, story outlines, or creative descriptions. AI will expand your input into a complete story",
-    "startAiWrite": "Start AI Writing",
-    "cancel": "Cancel"
+    "placeholder": "Enter keywords, IP name, story inspiration...\n\ne.g.\n• ancient palace, revenge, mystery, female lead\n• Based on The Untamed\n• Modern CEO + stand-in bride + revenge",
+    "hint": "AI will generate a full multi-episode outline (65-80 episodes). Review and edit before confirming.",
+    "startOutline": "Generate Outline",
+    "cancel": "Cancel",
+    "statusPreparing": "Preparing parameters...",
+    "statusThinking": "AI is crafting the story framework...",
+    "statusWriting": "Planning multi-episode storylines...",
+    "statusPolishing": "Designing twists and cliffhangers...",
+    "statusAlmostDone": "Almost done, please wait...",
+    "elapsedTime": "Waited {seconds}s",
+    "errorOccurred": "Generation failed",
+    "retry": "Retry",
+    "outlineReady": "Outline Preview",
+    "outlineSubtitle": "Review and edit, then confirm to fill into editor",
+    "outlineEpisodeCount": "{count} episodes",
+    "confirmOutline": "Confirm & Use",
+    "regenerateOutline": "Regenerate",
+    "outlineHint": "Edit the outline directly — adjust episodes and plot, then confirm"
   }
 }

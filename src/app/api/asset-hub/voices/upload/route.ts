@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { uploadObject, generateUniqueKey, getSignedUrl } from '@/lib/storage'
 import { requireUserAuth, isErrorResponse } from '@/lib/api-auth'
 import { apiHandler, ApiError } from '@/lib/api-errors'
+import { assertFolderOwnership } from '@/lib/assets/folder-validation'
 
 /**
  * POST /api/asset-hub/voices/upload
@@ -36,15 +37,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
         throw new ApiError('INVALID_PARAMS')
     }
 
-    // 验证 folderId（如果提供）
-    if (folderId) {
-        const folder = await prisma.globalAssetFolder.findUnique({
-            where: { id: folderId }
-        })
-        if (!folder || folder.userId !== session.user.id) {
-            throw new ApiError('INVALID_PARAMS')
-        }
-    }
+    await assertFolderOwnership(folderId, session.user.id)
 
     const arrayBuffer = await file.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
