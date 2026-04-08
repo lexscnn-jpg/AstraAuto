@@ -1,0 +1,80 @@
+{
+  "title": "Short Drama Script Master",
+  "subtitle": "One-stop creation from topic to script",
+  "steps": {
+    "topicSelection": "Topic Selection",
+    "storyOutline": "Story Outline",
+    "characterDev": "Character Dev",
+    "episodeDirectory": "Episode Directory",
+    "episodeScript": "Episode Script",
+    "qualityReview": "Quality Review",
+    "complianceCheck": "Compliance Check",
+    "overseasAdapt": "Overseas Adapt"
+  },
+  "topicSelection": {
+    "title": "Topic Selection",
+    "description": "Choose genre, audience, and platform to generate a topic report",
+    "genreLabel": "Genre Preferences",
+    "genrePlaceholder": "Enter genre preferences, e.g.: Billionaire Romance, Werewolf, Revenge...",
+    "audienceLabel": "Target Audience",
+    "audiencePlaceholder": "e.g.: Female 18-35",
+    "platformLabel": "Target Platform",
+    "platformPlaceholder": "e.g.: TikTok, ReelShort, DramaBox",
+    "generate": "Generate Topic Report"
+  },
+  "storyOutline": {
+    "title": "Story Outline",
+    "description": "Generate three-act structure outline based on topic report",
+    "episodeCountLabel": "Total Episodes",
+    "toneLabel": "Tone",
+    "generate": "Generate Outline"
+  },
+  "characterDev": {
+    "title": "Character Development",
+    "description": "Generate character system, relationship map, and arcs based on outline",
+    "generate": "Generate Characters"
+  },
+  "episodeDirectory": {
+    "title": "Episode Directory",
+    "description": "Generate full episode directory with key episodes and paywall markers",
+    "generate": "Generate Directory"
+  },
+  "episodeScript": {
+    "title": "Episode Script",
+    "description": "Generate professional format scripts episode by episode",
+    "episodeNumber": "Episode Number",
+    "generate": "Generate Script",
+    "generateBatch": "Batch Generate"
+  },
+  "qualityReview": {
+    "title": "Quality Review",
+    "description": "Five-dimension quality assessment and optimization suggestions",
+    "generate": "Start Review"
+  },
+  "complianceCheck": {
+    "title": "Compliance Check",
+    "description": "Content safety and regulatory compliance check",
+    "targetMarketLabel": "Target Market",
+    "generate": "Start Check"
+  },
+  "overseasAdapt": {
+    "title": "Overseas Adaptation",
+    "description": "Adapt script for international markets",
+    "platformLabel": "Target Platform",
+    "languageLabel": "Target Language",
+    "generate": "Start Adaptation"
+  },
+  "status": {
+    "pending": "Not Started",
+    "inProgress": "In Progress",
+    "completed": "Completed",
+    "failed": "Failed"
+  },
+  "actions": {
+    "next": "Next Step",
+    "previous": "Previous Step",
+    "regenerate": "Regenerate",
+    "export": "Export Script",
+    "reset": "Reset"
+  }
+}
