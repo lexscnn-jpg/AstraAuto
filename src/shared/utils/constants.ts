@@ -35,7 +35,11 @@ export const ANALYSIS_MODELS = [
   { value: 'google/gemini-3-flash-preview', label: 'Gemini 3 Flash' },
   { value: 'google/gemini-3.1-flash-lite-preview', label: 'Gemini 3.1 Flash-Lite' },
   { value: 'anthropic/claude-sonnet-4.5', label: 'Claude Sonnet 4.5' },
-  { value: 'anthropic/claude-sonnet-4', label: 'Claude Sonnet 4' }
+  { value: 'anthropic/claude-sonnet-4', label: 'Claude Sonnet 4' },
+  { value: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro (API易)' },
+  { value: 'claude-opus-4-6', label: 'Claude 4.6 Opus (API易)' },
+  { value: 'claude-sonnet-4.5', label: 'Claude Sonnet 4.5 (API易)' },
+  { value: 'gpt-4o', label: 'GPT-4o (API易)' },
 ]
 
 export const IMAGE_MODELS = [
@@ -49,6 +53,8 @@ export const IMAGE_MODEL_OPTIONS = [
   { value: 'banana-2', label: 'Banana 2 (FAL)' },
   { value: 'gemini-3-pro-image-preview', label: 'Banana (Google)' },
   { value: 'gemini-3-pro-image-preview-batch', label: 'Banana (Google Batch) 省50%' },
+  { value: 'gemini-3.1-flash-image-preview', label: 'Nano Banana 2 (API易)' },
+  { value: 'gemini-3-pro-image-preview-apiyi', label: 'Nano Banana Pro (API易)' },
   { value: 'doubao-seedream-4-0-250828', label: 'Seedream 4.0' },
   { value: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' },
   { value: 'imagen-4.0-generate-001', label: 'Imagen 4.0 (Google)' },
@@ -63,7 +69,7 @@ export const BANANA_RESOLUTION_OPTIONS = [
 ]
 
 // 支持分辨率选择的 Banana 模型
-export const BANANA_MODELS = ['banana', 'banana-2', 'gemini-3-pro-image-preview', 'gemini-3-pro-image-preview-batch']
+export const BANANA_MODELS = ['banana', 'banana-2', 'gemini-3-pro-image-preview', 'gemini-3-pro-image-preview-batch', 'gemini-3.1-flash-image-preview', 'gemini-3-pro-image-preview-apiyi']
 
 export const VIDEO_MODELS = [
   { value: 'doubao-seedance-2-0-260128', label: 'Seedance 2.0' },
@@ -81,7 +87,11 @@ export const VIDEO_MODELS = [
   { value: 'fal-sora2', label: 'Sora 2' },
   { value: 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video', label: 'Kling 2.5 Turbo Pro' },
   { value: 'fal-ai/kling-video/v3/standard/image-to-video', label: 'Kling 3 Standard' },
-  { value: 'fal-ai/kling-video/v3/pro/image-to-video', label: 'Kling 3 Pro' }
+  { value: 'fal-ai/kling-video/v3/pro/image-to-video', label: 'Kling 3 Pro' },
+  { value: 'sora-2', label: 'Sora 2 竖屏 10s (API易)' },
+  { value: 'sora_video2-landscape', label: 'Sora 2 横屏 10s (API易)' },
+  { value: 'sora_video2-15s', label: 'Sora 2 竖屏 15s (API易)' },
+  { value: 'sora_video2-landscape-15s', label: 'Sora 2 横屏 15s (API易)' },
 ]
 
 // SeeDream 批量模型列表（使用 GPU 空闲时间，成本降低50%）
@@ -220,6 +230,19 @@ export const LOCATION_IMAGE_BANANA_RATIO = '1:1'
 export function removeCharacterPromptSuffix(prompt: string): string {
   if (!prompt) return ''
   return prompt.replace(CHARACTER_PROMPT_SUFFIX, '').trim()
+}
+
+const CJK_RANGES = /[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u309f\u30a0-\u30ff\uac00-\ud7af]/
+
+export function inferEthnicityHint(
+  characterName: string | null | undefined,
+  locale: string,
+): string {
+  if (characterName && CJK_RANGES.test(characterName)) {
+    return '中国人，东亚面孔，'
+  }
+  if (locale === 'zh') return '中国人，东亚面孔，'
+  return ''
 }
 
 // 添加角色系统后缀到提示词（用于生成图片）

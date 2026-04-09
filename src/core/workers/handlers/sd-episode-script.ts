@@ -1,7 +1,7 @@
 import type { Job } from 'bullmq'
 import { executeAiTextStep } from '@/lib/ai-runtime'
 import { withInternalLLMStreamCallbacks } from '@/lib/llm-observe/internal-stream-context'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 import type { TaskJobData } from '@/lib/task/types'
 import { reportTaskProgress } from '@/lib/workers/shared'
 import { assertTaskActive } from '@/lib/workers/utils'
@@ -24,9 +24,10 @@ export async function handleSdEpisodeScriptTask(job: Job<TaskJobData>) {
   if (!episodeNumber) throw new Error('episode_number is required')
   if (!analysisModel) throw new Error('analysisModel is required')
 
-  const prompt = buildPrompt({
+  const prompt = await buildPromptAsync({
     promptId: PROMPT_IDS.SD_EPISODE_SCRIPT,
     locale: job.data.locale,
+    userId: job.data.userId,
     variables: {
       episode_number: episodeNumber,
       episode_title: episodeTitle || `第${episodeNumber}集`,

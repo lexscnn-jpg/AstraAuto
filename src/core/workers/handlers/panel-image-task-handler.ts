@@ -20,7 +20,7 @@ import {
   pickFirstString,
   resolveNovelData,
 } from './image-task-handler-shared'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 import {
   parseLocationAvailableSlots,
 } from '@/lib/location-available-slots'
@@ -138,16 +138,18 @@ function buildPanelPromptContext(params: {
   }
 }
 
-function buildPanelPrompt(params: {
+async function buildPanelPrompt(params: {
   locale: TaskJobData['locale']
+  userId: string
   aspectRatio: string
   styleText: string
   sourceText: string
   contextJson: string
 }) {
-  return buildPrompt({
+  return await buildPromptAsync({
     promptId: PROMPT_IDS.NP_SINGLE_PANEL_IMAGE,
     locale: params.locale,
+    userId: params.userId,
     variables: {
       aspect_ratio: params.aspectRatio,
       storyboard_text_json_input: params.contextJson,
@@ -221,8 +223,9 @@ export async function handlePanelImageTask(job: Job<TaskJobData>) {
     projectData,
   })
   const contextJson = JSON.stringify(promptContext, null, 2)
-  const prompt = buildPanelPrompt({
+  const prompt = await buildPanelPrompt({
     locale: job.data.locale,
+    userId: job.data.userId,
     aspectRatio,
     styleText: artStyle || '与参考图风格一致',
     sourceText: panel.srtSegment || panel.description || '',

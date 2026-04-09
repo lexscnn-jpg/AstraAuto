@@ -12,6 +12,8 @@ import { Character, CharacterAppearance } from '@/types/project'
 import { shouldShowError } from '@/lib/error-utils'
 import VoiceSettings from './VoiceSettings'
 import { useUploadProjectCharacterImage } from '@/lib/query/mutations'
+import { useCancelTask } from '@/lib/query/mutations/task-mutations'
+import { useActiveTasks } from '@/lib/query/hooks/useTaskStatus'
 import { resolveTaskPresentationState } from '@/lib/task/presentation'
 import TaskStatusInline from '@/components/task/TaskStatusInline'
 import ImageGenerationInlineCountButton from '@/components/image-generation/ImageGenerationInlineCountButton'
@@ -73,8 +75,15 @@ export default function CharacterCard({
   onVoiceDesign,
   onVoiceSelectFromHub
 }: CharacterCardProps) {
-  // 🔥 使用 mutation
   const uploadImage = useUploadProjectCharacterImage(projectId)
+  const cancelTask = useCancelTask(projectId)
+  const activeImageTasks = useActiveTasks({
+    projectId,
+    targetType: 'CharacterAppearance',
+    targetId: appearance.id,
+    enabled: !!appearance.imageTaskRunning,
+  })
+  const activeTaskId = activeImageTasks.data?.[0]?.id ?? null
   const t = useTranslations('assets')
   const { count: generationCount, setCount: setGenerationCount } = useImageGenerationCount('character')
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -265,6 +274,8 @@ export default function CharacterCard({
         characterId={character.id}
         characterName={character.name}
         customVoiceUrl={character.customVoiceUrl}
+        voiceType={character.voiceType}
+        voiceId={character.voiceId}
         projectId={projectId}
         onVoiceChange={onVoiceChange}
         onVoiceDesign={onVoiceDesign}
@@ -303,6 +314,8 @@ export default function CharacterCard({
           displayTaskPresentation={displayTaskPresentation}
           onImageClick={onImageClick}
           onSelectImage={onSelectImage}
+          onCancel={activeTaskId ? () => cancelTask.mutate(activeTaskId) : undefined}
+          cancelPending={cancelTask.isPending}
         />
 
         <CharacterCardActions
@@ -432,6 +445,8 @@ export default function CharacterCard({
       characterId={character.id}
       characterName={character.name}
       customVoiceUrl={character.customVoiceUrl}
+      voiceType={character.voiceType}
+      voiceId={character.voiceId}
       projectId={projectId}
       onVoiceChange={onVoiceChange}
       onVoiceDesign={onVoiceDesign}
@@ -463,6 +478,8 @@ export default function CharacterCard({
           appearanceErrorMessage={appearance.lastError?.message || appearance.imageErrorMessage}
           onImageClick={onImageClick}
           overlayActions={overlayActions}
+          onCancel={activeTaskId ? () => cancelTask.mutate(activeTaskId) : undefined}
+          cancelPending={cancelTask.isPending}
         />
       </div>
 

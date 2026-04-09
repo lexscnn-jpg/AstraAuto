@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { logError as _ulogError } from '@/lib/logging/core'
 import { useRef } from 'react'
 import type { Character, Project } from '@/types/project'
+import type { AssetSummary } from '@/core/assets/contracts'
 import { queryKeys } from '../keys'
 import type { ProjectAssetsData } from '../hooks/useProjectAssets'
 import { apiFetch } from '@/lib/api-fetch'
@@ -16,8 +17,8 @@ import {
 } from './mutation-shared'
 
 interface SelectProjectCharacterImageContext {
-    previousAssets: ProjectAssetsData | undefined
     previousProject: Project | undefined
+    previousAssetsEntries: [readonly unknown[], AssetSummary[] | undefined][]
     targetKey: string
     requestId: number
 }
@@ -25,6 +26,14 @@ interface SelectProjectCharacterImageContext {
 interface DeleteProjectCharacterContext {
     previousAssets: ProjectAssetsData | undefined
     previousProject: Project | undefined
+}
+
+function safeParseImageUrls(value: unknown): string[] {
+    if (Array.isArray(value)) return value as string[]
+    if (typeof value === 'string') {
+        try { const parsed = JSON.parse(value); if (Array.isArray(parsed)) return parsed } catch { /* ignore */ }
+    }
+    return []
 }
 
 function applyCharacterSelectionToCharacters(
@@ -39,9 +48,10 @@ function applyCharacterSelectionToCharacters(
             ...character,
             appearances: (character.appearances || []).map((appearance) => {
                 if (appearance.id !== appearanceId) return appearance
+                const urls = safeParseImageUrls(appearance.imageUrls)
                 const selectedUrl =
                     selectedIndex !== null && selectedIndex >= 0
-                        ? (appearance.imageUrls[selectedIndex] ?? null)
+                        ? (urls[selectedIndex] ?? null)
                         : null
                 return {
                     ...appearance,
@@ -53,17 +63,30 @@ function applyCharacterSelectionToCharacters(
     })
 }
 
-function applyCharacterSelectionToAssets(
-    previous: ProjectAssetsData | undefined,
+function applySelectionToRawAssets(
+    previous: AssetSummary[] | undefined,
     characterId: string,
-    appearanceId: string,
+    variantId: string,
     selectedIndex: number | null,
-): ProjectAssetsData | undefined {
+): AssetSummary[] | undefined {
     if (!previous) return previous
-    return {
-        ...previous,
-        characters: applyCharacterSelectionToCharacters(previous.characters || [], characterId, appearanceId, selectedIndex),
-    }
+    return previous.map((asset) => {
+        if (asset.id !== characterId || asset.kind !== 'character') return asset
+        return {
+            ...asset,
+            variants: asset.variants.map((variant) => {
+                if (variant.id !== variantId) return variant
+                return {
+                    ...variant,
+                    selectionState: { selectedRenderIndex: selectedIndex },
+                    renders: variant.renders.map((r, i) => ({
+                        ...r,
+                        isSelected: i === selectedIndex,
+                    })),
+                }
+            }),
+        }
+    })
 }
 
 function applyCharacterSelectionToProject(
@@ -198,8 +221,14 @@ export function useUploadProjectCharacterImage(projectId: string) {
 export function useSelectProjectCharacterImage(projectId: string) {
     const queryClient = useQueryClient()
     const latestRequestIdByTargetRef = useRef<Record<string, number>>({})
-    const invalidateProjectAssets = () =>
-        invalidateQueryTemplates(queryClient, [queryKeys.projectAssets.all(projectId)])
+
+    const invalidateAll = async () => {
+        await Promise.all([
+            queryClient.invalidateQueries({ queryKey: queryKeys.projectAssets.all(projectId) }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.assets.all('project', projectId) }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.projectData(projectId) }),
+        ])
+    }
 
     return useMutation({
         mutationFn: async ({
@@ -227,40 +256,35 @@ export function useSelectProjectCharacterImage(projectId: string) {
             const requestId = (latestRequestIdByTargetRef.current[targetKey] ?? 0) + 1
             latestRequestIdByTargetRef.current[targetKey] = requestId
 
-            const assetsQueryKey = queryKeys.projectAssets.all(projectId)
+            const assetsPrefix = queryKeys.projectAssets.all(projectId)
             const projectQueryKey = queryKeys.projectData(projectId)
-
-            await queryClient.cancelQueries({ queryKey: assetsQueryKey })
+            await queryClient.cancelQueries({ queryKey: assetsPrefix })
             await queryClient.cancelQueries({ queryKey: projectQueryKey })
 
-            const previousAssets = queryClient.getQueryData<ProjectAssetsData>(assetsQueryKey)
+            const previousAssetsEntries = queryClient.getQueriesData<AssetSummary[]>({ queryKey: assetsPrefix })
             const previousProject = queryClient.getQueryData<Project>(projectQueryKey)
 
-            queryClient.setQueryData<ProjectAssetsData | undefined>(assetsQueryKey, (previous) =>
-                applyCharacterSelectionToAssets(previous, variables.characterId, variables.appearanceId, variables.imageIndex),
+            queryClient.setQueriesData<AssetSummary[] | undefined>(
+                { queryKey: assetsPrefix },
+                (prev) => applySelectionToRawAssets(prev, variables.characterId, variables.appearanceId, variables.imageIndex),
             )
-            queryClient.setQueryData<Project | undefined>(projectQueryKey, (previous) =>
-                applyCharacterSelectionToProject(previous, variables.characterId, variables.appearanceId, variables.imageIndex),
+            queryClient.setQueryData<Project | undefined>(projectQueryKey, (prev) =>
+                applyCharacterSelectionToProject(prev, variables.characterId, variables.appearanceId, variables.imageIndex),
             )
 
-            return {
-                previousAssets,
-                previousProject,
-                targetKey,
-                requestId,
-            }
+            return { previousProject, previousAssetsEntries, targetKey, requestId }
         },
         onError: (_error, _variables, context) => {
             if (!context) return
             const latestRequestId = latestRequestIdByTargetRef.current[context.targetKey]
             if (latestRequestId !== context.requestId) return
-            queryClient.setQueryData(queryKeys.projectAssets.all(projectId), context.previousAssets)
+            for (const [key, data] of context.previousAssetsEntries) {
+                queryClient.setQueryData(key, data)
+            }
             queryClient.setQueryData(queryKeys.projectData(projectId), context.previousProject)
         },
-        onSettled: (_data, _error, variables) => {
-            if (variables.confirm) {
-                void invalidateProjectAssets()
-            }
+        onSuccess: async () => {
+            await invalidateAll()
         },
     })
 }

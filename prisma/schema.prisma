@@ -247,6 +247,7 @@ model NovelPromotionProject {
   createdAt       DateTime                  @default(now())
   updatedAt       DateTime                  @default(now()) @updatedAt
   analysisModel   String? // 用户配置的分析模型（nullable，必须配置后才能使用）
+  storyboardLlmModel String? // 分镜生成专用 LLM（未设置时回退到 analysisModel）
   imageModel      String? // 用户配置的图片模型
   videoModel      String? // 用户配置的视频模型
   audioModel      String? // 用户配置的语音模型
@@ -433,6 +434,7 @@ model UserPreference {
   id              String   @id @default(uuid())
   userId          String   @unique
   analysisModel   String? // 用户配置的分析模型（nullable，必须配置后才能使用）
+  storyboardLlmModel String? // 分镜生成专用 LLM（未设置时回退到 analysisModel）
   characterModel  String? // 用户配置的角色图片模型
   locationModel   String? // 用户配置的场景图片模型
   storyboardModel String? // 用户配置的分镜图片模型
@@ -466,6 +468,9 @@ model UserPreference {
 
   // 自定义 OpenAI 兼容提供商列表（JSON，包含加密的 API Key）
   customProviders String? @db.Text
+
+  // 用户级提示词覆写（JSON: { "promptId:locale": "自定义模板内容" }）
+  promptOverrides String? @db.MediumText
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

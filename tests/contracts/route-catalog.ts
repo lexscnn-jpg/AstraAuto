@@ -170,6 +170,12 @@ const ROUTE_FILES = [
   'src/app/api/user/ai-story-expand/route.ts',
   'src/app/api/user/models/route.ts',
   'src/app/api/user/transactions/route.ts',
+  'src/app/api/sse/global/route.ts',
+  'src/app/api/tasks/[taskId]/pause/route.ts',
+  'src/app/api/tasks/[taskId]/resume/route.ts',
+  'src/app/api/user/api-config/test-generate/route.ts',
+  'src/app/api/user/prompt-overrides/[promptId]/default/route.ts',
+  'src/app/api/user/prompt-overrides/route.ts',
 ] as const
 
 function resolveCategory(routeFile: string): RouteCategory {

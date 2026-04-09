@@ -204,6 +204,8 @@ function buildDefaultStep(event: RunStreamEvent, now: number): RunStepState {
     reasoningLength: 0,
     message: '',
     errorMessage: '',
+    startedAt: undefined,
+    durationMs: null,
     updatedAt: now,
     seqByLane: {
       text: 0,
@@ -221,6 +223,8 @@ function resetStepForRetry(step: RunStepState, attempt: number) {
   step.reasoningLength = 0
   step.message = ''
   step.errorMessage = ''
+  step.startedAt = undefined
+  step.durationMs = null
   step.blockedBy = []
   step.seqByLane = {
     text: 0,
@@ -314,6 +318,9 @@ export function applyRunStreamEvent(prev: RunState | null, event: RunStreamEvent
         ...currentStep,
         status: 'completed',
         updatedAt: now,
+        durationMs: currentStep.startedAt && currentStep.startedAt > 0
+          ? now - currentStep.startedAt
+          : currentStep.durationMs,
       }
     }
     base.stepsById = finalizedSteps
@@ -396,6 +403,9 @@ export function applyRunStreamEvent(prev: RunState | null, event: RunStreamEvent
   }
 
   if (event.event === 'step.start') {
+    if (!step.startedAt || step.startedAt <= 0) {
+      step.startedAt = now
+    }
     if (event.blockedBy && event.blockedBy.length > 0) {
       step.status = lockForwardStepStatus(step.status, 'blocked')
     } else {
@@ -468,6 +478,9 @@ export function applyRunStreamEvent(prev: RunState | null, event: RunStreamEvent
     }
     step.textLength = step.textOutput.length
     step.reasoningLength = step.reasoningOutput.length
+    if (step.startedAt && step.startedAt > 0 && now > step.startedAt) {
+      step.durationMs = now - step.startedAt
+    }
     const normalizedStatus = normalizeStepStatus(event.status)
     if (normalizedStatus === 'stale') {
       step.status = lockForwardStepStatus(step.status, 'stale')

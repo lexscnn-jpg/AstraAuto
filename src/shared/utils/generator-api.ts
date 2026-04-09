@@ -21,7 +21,7 @@ import {
 import { generateBailianAudio, generateBailianImage, generateBailianVideo } from '@core/llm/providers/bailian'
 import { generateSiliconFlowAudio, generateSiliconFlowImage, generateSiliconFlowVideo } from '@core/llm/providers/siliconflow'
 
-const OFFICIAL_ONLY_PROVIDER_KEYS = new Set(['bailian', 'siliconflow'])
+const OFFICIAL_ONLY_PROVIDER_KEYS = new Set(['bailian', 'siliconflow', 'minimax'])
 
 /**
  * 将 aspectRatio 映射为 OpenAI 兼容的 size
@@ -85,6 +85,21 @@ export async function generateImage(
             referenceImages: options?.referenceImages,
             options: {
                 ...(options || {}),
+                provider: selection.provider,
+                modelId: selection.modelId,
+                modelKey: selection.modelKey,
+            },
+        })
+    }
+    if (providerKey === 'apiyi') {
+        const { referenceImages: refs, ...generatorOpts } = options || {}
+        const generator = createImageGenerator(selection.provider, selection.modelId)
+        return await generator.generate({
+            userId,
+            prompt,
+            referenceImages: refs,
+            options: {
+                ...generatorOpts,
                 provider: selection.provider,
                 modelId: selection.modelId,
                 modelKey: selection.modelKey,

@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, lazy, Suspense } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import Navbar from '@/components/Navbar'
@@ -7,14 +7,17 @@ import ApiConfigTab from './components/ApiConfigTab'
 import { AppIcon } from '@/components/ui/icons'
 import { useRouter } from '@/i18n/navigation'
 
+const PromptTuningTab = lazy(() => import('./components/PromptTuningTab'))
+
+type ActiveSection = 'apiConfig' | 'promptTuning' | 'billing'
+
 export default function ProfilePage() {
   const { data: session, status } = useSession()
   const router = useRouter()
   const t = useTranslations('profile')
   const tc = useTranslations('common')
 
-  // 主要分区：扣费记录 / API配置
-  const [activeSection, setActiveSection] = useState<'billing' | 'apiConfig'>('apiConfig')
+  const [activeSection, setActiveSection] = useState<ActiveSection>('apiConfig')
 
   useEffect(() => {
     if (status === 'loading') return
@@ -70,6 +73,17 @@ export default function ProfilePage() {
                 </button>
 
                 <button
+                  onClick={() => setActiveSection('promptTuning')}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all cursor-pointer ${activeSection === 'promptTuning'
+                    ? 'glass-btn-base glass-btn-tone-info'
+                    : 'text-[var(--glass-text-secondary)] hover:bg-[var(--glass-bg-muted)]'
+                    }`}
+                >
+                  <AppIcon name="sparklesAlt" className="w-5 h-5" />
+                  <span className="font-medium">{t('promptTuning.title')}</span>
+                </button>
+
+                <button
                   onClick={() => setActiveSection('billing')}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all cursor-pointer ${activeSection === 'billing'
                     ? 'glass-btn-base glass-btn-tone-info'
@@ -95,9 +109,17 @@ export default function ProfilePage() {
           <div className="flex-1 min-w-0">
             <div className="glass-surface-elevated h-full flex flex-col">
 
-              {activeSection === 'apiConfig' ? (
-                <ApiConfigTab />
-              ) : (
+              {activeSection === 'apiConfig' && <ApiConfigTab />}
+              {activeSection === 'promptTuning' && (
+                <Suspense fallback={
+                  <div className="flex-1 flex items-center justify-center">
+                    <span className="w-5 h-5 border-2 border-[var(--glass-text-secondary)] border-t-transparent rounded-full animate-spin" />
+                  </div>
+                }>
+                  <PromptTuningTab />
+                </Suspense>
+              )}
+              {activeSection === 'billing' && (
                 <div className="flex h-full flex-col items-center justify-center px-6 text-center">
                   <AppIcon name="receipt" className="mb-4 h-12 w-12 text-[var(--glass-text-tertiary)]" />
                   <p className="text-base font-semibold text-[var(--glass-text-primary)]">{noBillingText}</p>

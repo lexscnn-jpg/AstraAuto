@@ -20,6 +20,7 @@ export type LLMStageViewItem = {
   progress?: number
   attempt?: number
   retryable?: boolean
+  durationMs?: number | null
 }
 
 export type LLMStageStreamCardProps = {
@@ -44,6 +45,15 @@ export type LLMStageStreamCardProps = {
 const PROGRESS_KEY_PREFIX = 'progress.'
 const REASONING_HEADER = '【思考过程】'
 const FINAL_HEADER = '【最终结果】'
+
+function formatDuration(ms: number | null | undefined): string | null {
+  if (!ms || ms <= 0) return null
+  const totalSeconds = Math.round(ms / 1000)
+  if (totalSeconds < 60) return `${totalSeconds}s`
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return seconds > 0 ? `${minutes}m${seconds}s` : `${minutes}m`
+}
 
 function statusClass(status: LLMStageViewStatus): string {
   if (status === 'completed') return 'glass-chip glass-chip-success'
@@ -433,7 +443,14 @@ export default function LLMStageStreamCard({
                             {resolveProgressText(stage.title, 'stageCard.currentStage')}
                           </p>
                         </div>
-                        <span className={statusClass(stage.status)}>{statusLabel(stage.status)}</span>
+                        <div className="flex items-center gap-1.5">
+                          {stage.status === 'completed' && stage.durationMs ? (
+                            <span className="text-[10px] font-medium tabular-nums text-[var(--glass-text-tertiary)]">
+                              {formatDuration(stage.durationMs)}
+                            </span>
+                          ) : null}
+                          <span className={statusClass(stage.status)}>{statusLabel(stage.status)}</span>
+                        </div>
                       </div>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--glass-bg-muted)]">
                         <div

@@ -1,10 +1,11 @@
 'use client'
 
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useRef } from 'react'
 import { AppIcon } from '@/components/ui/icons'
 import type { AppIconName } from '@/components/ui/icons'
 import { ModelCapabilityDropdown } from '@/components/ui/config-modals/ModelCapabilityDropdown'
 import type { CapabilityValue, ModelCapabilities } from '@/lib/model-config-contract'
+import ImagePreviewModal from '@/shared/components/ui/ImagePreviewModal'
 
 // ---------- types ----------
 type ModelType = 'llm' | 'image' | 'video' | 'audio' | 'lipsync' | 'voicedesign' | 'music'
@@ -19,6 +20,7 @@ interface ModelOption {
 
 type DefaultModelField =
     | 'analysisModel'
+    | 'storyboardLlmModel'
     | 'characterModel'
     | 'locationModel'
     | 'storyboardModel'
@@ -33,6 +35,7 @@ interface DefaultModelCardsProps {
     t: (key: string) => string
     defaultModels: {
         analysisModel?: string
+        storyboardLlmModel?: string
         characterModel?: string
         locationModel?: string
         storyboardModel?: string
@@ -192,6 +195,156 @@ function SmartSelector({
     )
 }
 
+// ---------- functional test button ----------
+
+type TestState = 'idle' | 'testing' | 'success' | 'error' | 'async'
+type TestType = 'image' | 'video' | 'audio' | 'music'
+
+const MODEL_TYPE_TO_TEST_TYPE: Partial<Record<ModelType, TestType>> = {
+    image: 'image',
+    video: 'video',
+    audio: 'audio',
+    music: 'music',
+}
+
+function FunctionalTestButton({
+    t,
+    modelType,
+    modelKey,
+    parseModelKey,
+}: {
+    t: (key: string) => string
+    modelType: ModelType
+    modelKey: string | undefined
+    parseModelKey: DefaultModelCardsProps['parseModelKey']
+}) {
+    const testType = MODEL_TYPE_TO_TEST_TYPE[modelType]
+
+    const [state, setState] = useState<TestState>('idle')
+    const [message, setMessage] = useState('')
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+    const [showPreviewModal, setShowPreviewModal] = useState(false)
+    const abortRef = useRef<AbortController | null>(null)
+
+    const handleTest = useCallback(async () => {
+        if (!testType) return
+        if (!modelKey) {
+            setMessage(t('functionalTest.noModel'))
+            setState('error')
+            return
+        }
+
+        const parsed = parseModelKey(modelKey)
+        if (!parsed) {
+            setMessage(t('functionalTest.noModel'))
+            setState('error')
+            return
+        }
+
+        abortRef.current?.abort()
+        const controller = new AbortController()
+        abortRef.current = controller
+
+        setState('testing')
+        setMessage('')
+        setPreviewUrl(null)
+        setShowPreviewModal(false)
+
+        try {
+            const resp = await fetch('/api/user/api-config/test-generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    type: testType,
+                    provider: parsed.provider,
+                    modelId: parsed.modelId,
+                }),
+                signal: controller.signal,
+            })
+            const data = await resp.json()
+            if (controller.signal.aborted) return
+
+            if (data.success) {
+                const seconds = ((data.durationMs || 0) / 1000).toFixed(1)
+                if (data.async) {
+                    setState('async')
+                    setMessage(t('functionalTest.asyncSubmitted') + ` (${seconds}s)`)
+                } else {
+                    setState('success')
+                    setMessage(`${t('functionalTest.success')} (${seconds}s)`)
+                }
+                if (data.preview) setPreviewUrl(data.preview)
+            } else {
+                setState('error')
+                const seconds = data.durationMs ? ` (${(data.durationMs / 1000).toFixed(1)}s)` : ''
+                setMessage((data.error || t('functionalTest.failed')) + seconds)
+            }
+        } catch (err) {
+            if (controller.signal.aborted) return
+            setState('error')
+            setMessage(err instanceof Error ? err.message : t('functionalTest.failed'))
+        }
+    }, [modelKey, parseModelKey, testType, t])
+
+    if (!testType) return null
+
+    const stateColors: Record<TestState, string> = {
+        idle: 'text-[var(--glass-text-tertiary)] hover:text-[var(--glass-text-secondary)] border-[var(--glass-stroke-base)] hover:border-[var(--glass-text-tertiary)]',
+        testing: 'text-blue-500 border-blue-500/30 cursor-wait',
+        success: 'text-emerald-600 border-emerald-500/30',
+        async: 'text-amber-600 border-amber-500/30',
+        error: 'text-red-500 border-red-500/30',
+    }
+
+    return (
+        <div className="mt-2 flex flex-col gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+                <button
+                    type="button"
+                    onClick={handleTest}
+                    disabled={state === 'testing'}
+                    title={t('functionalTest.tooltip')}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-lg border transition-all ${stateColors[state]}`}
+                >
+                    {state === 'testing' ? (
+                        <>
+                            <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                            {t('functionalTest.testing')}
+                        </>
+                    ) : (
+                        <>
+                            <AppIcon name="bolt" className="w-3 h-3" />
+                            {t('functionalTest.button')}
+                        </>
+                    )}
+                </button>
+                {message && (
+                    <span className={`text-[11px] leading-tight ${state === 'success' || state === 'async' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}`}>
+                        {message}
+                    </span>
+                )}
+            </div>
+            {previewUrl && state === 'success' && (
+                <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                        src={previewUrl}
+                        alt={t('functionalTest.imagePreview')}
+                        className="w-20 h-20 object-cover rounded-lg border border-[var(--glass-stroke-base)] cursor-pointer hover:opacity-80 transition-opacity"
+                        onClick={() => setShowPreviewModal(true)}
+                    />
+                    {showPreviewModal && (
+                        <ImagePreviewModal
+                            imageUrl={previewUrl}
+                            onClose={() => setShowPreviewModal(false)}
+                        />
+                    )}
+                </>
+            )}
+        </div>
+    )
+}
+
 // ---------- main component ----------
 
 export function DefaultModelCards(allProps: DefaultModelCardsProps) {
@@ -248,6 +401,7 @@ export function DefaultModelCards(allProps: DefaultModelCardsProps) {
 
     // Resolve all models
     const textModel = resolveModel('analysisModel', 'llm', defaultModels, getEnabledModelsByType, parseModelKey, encodeModelKey)
+    const storyboardLlmModel = resolveModel('storyboardLlmModel', 'llm', defaultModels, getEnabledModelsByType, parseModelKey, encodeModelKey)
     const videoModel = resolveModel('videoModel', 'video', defaultModels, getEnabledModelsByType, parseModelKey, encodeModelKey)
     const audioModel = resolveModel('audioModel', 'audio', defaultModels, getEnabledModelsByType, parseModelKey, encodeModelKey)
     const lipsyncModel = resolveModel('lipSyncModel', 'lipsync', defaultModels, getEnabledModelsByType, parseModelKey, encodeModelKey)
@@ -320,6 +474,23 @@ export function DefaultModelCards(allProps: DefaultModelCardsProps) {
                         />
                     </div>
 
+                    {/* Storyboard LLM Card */}
+                    <div className="flex-1 glass-surface p-4 rounded-2xl border border-[var(--glass-stroke-base)] hover:border-amber-500/30 transition-colors shadow-sm bg-gradient-to-br from-[var(--glass-bg-surface)] to-transparent">
+                        <div className="flex items-start justify-between mb-2">
+                            <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
+                                <AppIcon name="film" className="w-4 h-4 text-amber-500" />
+                            </div>
+                        </div>
+                        <h4 className="text-[14px] font-bold text-[var(--glass-text-primary)] mb-0.5">{t('defaultModelSection.coreStoryboardLlmTitle')}</h4>
+                        <p className="text-[11px] text-[var(--glass-text-tertiary)] mb-3">{t('defaultModelDesc.storyboardLlmModel')}</p>
+                        <SmartSelector
+                            field="storyboardLlmModel" modelType="llm"
+                            options={storyboardLlmModel.options} normalizedKey={storyboardLlmModel.normalizedKey} current={storyboardLlmModel.current}
+                            placeholder={t('defaultModelSection.extPlaceholder')}
+                            locale={locale} t={t} props={allProps}
+                        />
+                    </div>
+
                     {/* Video Model Card */}
                     <div className="flex-1 glass-surface p-4 rounded-2xl border border-[var(--glass-stroke-base)] hover:border-purple-500/30 transition-colors shadow-sm bg-gradient-to-br from-[var(--glass-bg-surface)] to-transparent">
                     <div className="flex items-start justify-between mb-2">
@@ -348,6 +519,7 @@ export function DefaultModelCards(allProps: DefaultModelCardsProps) {
                             placeholder={t('defaultModelSection.corePlaceholder')}
                             locale={locale} t={t} props={allProps}
                         />
+                        <FunctionalTestButton t={t} modelType="video" modelKey={videoModel.normalizedKey} parseModelKey={parseModelKey} />
                     </div>
                 </div>
 
@@ -420,6 +592,7 @@ export function DefaultModelCards(allProps: DefaultModelCardsProps) {
                                         placeholder={t('defaultModelSection.followUnified')}
                                         locale={locale} t={t} props={allProps}
                                     />
+                                    <FunctionalTestButton t={t} modelType={item.modelType} modelKey={resolved.normalizedKey} parseModelKey={parseModelKey} />
                                 </div>
                             )
                         })}
@@ -451,6 +624,7 @@ export function DefaultModelCards(allProps: DefaultModelCardsProps) {
                             placeholder={t('defaultModelSection.extPlaceholder')}
                             locale={locale} t={t} props={allProps}
                         />
+                        <FunctionalTestButton t={t} modelType="audio" modelKey={audioModel.normalizedKey} parseModelKey={parseModelKey} />
                     </div>
                     {/* Voice Design */}
                     <div className="glass-surface p-5 rounded-2xl shadow-sm bg-gradient-to-br from-[var(--glass-bg-surface)] to-transparent">
@@ -471,6 +645,7 @@ export function DefaultModelCards(allProps: DefaultModelCardsProps) {
                             placeholder={t('defaultModelSection.extPlaceholder')}
                             locale={locale} t={t} props={allProps}
                         />
+                        <FunctionalTestButton t={t} modelType="music" modelKey={musicDesignModel.normalizedKey} parseModelKey={parseModelKey} />
                     </div>
                 </div>
             </div>

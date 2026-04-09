@@ -109,17 +109,18 @@ export async function chatCompletionStream(
     if (gatewayRoute === 'openai-compat') {
       // openai-compatible protocol probing only applies to openai-compatible + llm.
       // gemini-compatible is explicitly excluded and must not enter this branch.
-      if (providerKey !== 'openai-compatible') {
+      if (providerKey !== 'openai-compatible' && providerKey !== 'apiyi') {
         throw new Error(`OPENAI_COMPAT_PROVIDER_UNSUPPORTED: ${provider}`)
       }
-      if (!selection.llmProtocol) {
+      const llmProtocol = selection.llmProtocol || (providerKey === 'apiyi' ? 'chat-completions' : undefined)
+      if (!llmProtocol) {
         throw new Error(`MODEL_LLM_PROTOCOL_REQUIRED: ${selection.modelKey}`)
       }
-      const compatEngine = selection.llmProtocol === 'responses'
+      const compatEngine = llmProtocol === 'responses'
         ? 'openai_compat_responses'
         : 'openai_compat_chat_completions'
       emitStreamStage(callbacks, streamStep, 'streaming', 'openai-compat')
-      const completion = selection.llmProtocol === 'responses'
+      const completion = llmProtocol === 'responses'
         ? await runOpenAICompatResponsesCompletion({
           userId,
           providerId: provider,

@@ -8,9 +8,9 @@ import { reportTaskProgress } from '@/lib/workers/shared'
 import { assertTaskActive } from '@/lib/workers/utils'
 import { createWorkerLLMStreamCallbacks, createWorkerLLMStreamContext } from './llm-stream'
 import type { TaskJobData } from '@/lib/task/types'
-import { resolveAnalysisModel } from './shot-ai-persist'
+import { resolveStoryboardLlmModel } from './shot-ai-persist'
 import type { AnyObj } from './shot-ai-prompt'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 
 function readText(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -51,7 +51,7 @@ function parsePanelCharacters(value: string | null): string {
 
 export async function handleAnalyzeShotVariantsTask(job: Job<TaskJobData>, payload: AnyObj) {
   const panelId = readRequiredString(payload.panelId, 'panelId')
-  const novelData = await resolveAnalysisModel(job.data.projectId, job.data.userId)
+  const novelData = await resolveStoryboardLlmModel(job.data.projectId, job.data.userId)
   const panel = await prisma.novelPromotionPanel.findUnique({
     where: { id: panelId },
     select: {
@@ -73,9 +73,10 @@ export async function handleAnalyzeShotVariantsTask(job: Job<TaskJobData>, paylo
     : panel.imageUrl
   const charactersInfo = parsePanelCharacters(panel.characters)
 
-  const prompt = buildPrompt({
+  const prompt = await buildPromptAsync({
     promptId: PROMPT_IDS.NP_AGENT_SHOT_VARIANT_ANALYSIS,
     locale: job.data.locale,
+    userId: job.data.userId,
     variables: {
       panel_description: panel.description || '无',
       shot_type: panel.shotType || '中景',

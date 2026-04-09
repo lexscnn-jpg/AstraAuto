@@ -50,6 +50,7 @@
   "selectDefault": "Select",
   "defaultModelDesc": {
     "analysisModel": "Handles script analysis, storyboard construction and full-pipeline text reasoning.",
+    "storyboardLlmModel": "Dedicated LLM for storyboard generation and shot prompts. Falls back to text analysis model if not set.",
     "videoModel": "Synthesizes images and instructions into final video clips.",
     "characterModel": "Generate character portraits and appearance references from script descriptions",
     "locationModel": "Generate scene environments and spatial references from script descriptions",
@@ -68,6 +69,7 @@
     "followUnified": "Follow global config",
     "extensions": "Extensions",
     "coreTextTitle": "Text Analysis Model",
+    "coreStoryboardLlmTitle": "Storyboard LLM",
     "coreVideoTitle": "Video Generation Model",
     "pipelineCharacter": "Character Gen",
     "pipelineLocation": "Scene Gen",
@@ -111,6 +113,7 @@
   "apiType": "API Type",
   "apiTypeGeminiCompatible": "Gemini Compatible",
   "apiTypeOpenAICompatible": "OpenAI Compatible",
+  "apiTypeApiyi": "API Yi (Aggregator)",
   "apiTypeGeminiHint": "Uses Google SDK",
   "otherProviders": "Other Settings",
   "audioCategory": "Audio",
@@ -178,6 +181,7 @@
       "vidu_step1": "Go to the Vidu platform and click 'Create API Key'",
       "openai_compatible_step1": "Enter any OpenAI-compatible service Base URL and API key",
       "gemini_compatible_step1": "Enter any Gemini-compatible service Base URL and API key",
+      "apiyi_step1": "Go to API Yi platform and get an API Key (supports Gemini, Claude, GPT, Sora models)",
       "bailian_step1": "Go to Alibaba Cloud Bailian console and get an API Key",
       "siliconflow_step1": "Go to SiliconFlow console and create an API Key"
     }
@@ -200,5 +204,16 @@
   "assistantCompletedTitle": "Template Saved",
   "assistantCompletedMessage": "Model {model} has been added to this provider.\nClick close to finish this chat.",
   "you": "You",
-  "thinking": "Thinking..."
+  "thinking": "Thinking...",
+  "functionalTest": {
+    "button": "Test",
+    "testing": "Testing...",
+    "success": "Test passed",
+    "successWithTime": "Passed ({time})",
+    "failed": "Test failed",
+    "asyncSubmitted": "Async task submitted",
+    "noModel": "Please select a model first",
+    "imagePreview": "Preview image",
+    "tooltip": "Send a real request to verify the model is functional"
+  }
 }

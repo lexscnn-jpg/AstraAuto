@@ -170,8 +170,8 @@ export async function persistAnalyzedProps(params: {
       name,
       summary,
       description: asString(item.description).trim(),
-    })
-    if (!name || !summary || !description) continue
+    }) || summary || name
+    if (!name) continue
 
     const key = name.toLowerCase()
     if (params.existingNames.has(key)) continue

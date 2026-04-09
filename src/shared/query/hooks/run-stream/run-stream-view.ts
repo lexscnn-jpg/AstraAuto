@@ -63,6 +63,7 @@ export function deriveRunStreamView(args: {
     status: toStageViewStatus(step.status),
     attempt: step.attempt,
     retryable: step.retryable,
+    durationMs: step.durationMs ?? null,
     progress:
       step.status === 'completed'
         ? 100

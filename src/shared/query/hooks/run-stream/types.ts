@@ -18,6 +18,8 @@ export type RunStepState = {
   reasoningLength: number
   message: string
   errorMessage: string
+  startedAt?: number
+  durationMs?: number | null
   updatedAt: number
   seqByLane: Record<RunStreamLane, number>
 }
@@ -55,6 +57,7 @@ export type RunStageView = {
   progress: number
   attempt?: number
   retryable?: boolean
+  durationMs?: number | null
 }
 
 export type UseRunStreamStateOptions<TParams extends Record<string, unknown>> = {

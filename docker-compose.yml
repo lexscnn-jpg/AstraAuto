@@ -19,7 +19,7 @@ services:
       MYSQL_DATABASE: astraauto
       MYSQL_ROOT_HOST: "%"                      # ⚠️ Restrict in production
     ports:
-      - "13306:3306"
+      - "61890:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     command:
@@ -38,7 +38,7 @@ services:
     container_name: astraauto-redis
     restart: unless-stopped
     ports:
-      - "16379:6379"
+      - "61891:6379"
     volumes:
       - redis_data:/data
     command: ["redis-server", "--appendonly", "yes"]
@@ -59,8 +59,8 @@ services:
       MINIO_ROOT_PASSWORD: minioadmin            # ⚠️ CHANGE in production
     command: server /data --console-address ":9001"
     ports:
-      - "19000:9000"
-      - "19001:9001"
+      - "61892:9000"
+      - "61893:9001"
     volumes:
       - minio_data:/data
     healthcheck:
@@ -93,7 +93,7 @@ services:
       MINIO_SECRET_KEY: "minioadmin"
       MINIO_FORCE_PATH_STYLE: "true"
       # 外部访问地址（浏览器实际访问）
-      NEXTAUTH_URL: "http://localhost:13000"
+      NEXTAUTH_URL: "http://localhost:61888"
       # 容器内自调用地址（服务端 fetch 自己的 API / 文件）
       INTERNAL_APP_URL: "http://127.0.0.1:3000"
       NEXTAUTH_SECRET: "astraauto-default-secret-2026"       # ⚠️ CHANGE in production
@@ -127,8 +127,8 @@ services:
       # 流式
       LLM_STREAM_EPHEMERAL_ENABLED: "true"
     ports:
-      - "13000:3000"
-      - "13010:3010"
+      - "61888:3000"
+      - "61889:3010"
     volumes:
       - ./data:/app/data
       - ./docker-logs:/app/logs
@@ -146,7 +146,7 @@ services:
         echo '╔══════════════════════════════════════════════════╗' &&
         echo '║            AstraAuto is ready!                   ║' &&
         echo '║                                                  ║' &&
-        echo '║  HTTP:  http://localhost:13000                    ║' &&
+        echo '║  HTTP:  http://localhost:61888                    ║' &&
         echo '║                                                  ║' &&
         echo '║  For HTTPS, run Caddy on host:                   ║' &&
         echo '║  caddy run --config Caddyfile                    ║' &&

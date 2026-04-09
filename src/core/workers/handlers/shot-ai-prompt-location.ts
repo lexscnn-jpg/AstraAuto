@@ -7,11 +7,11 @@ import type { TaskJobData } from '@/lib/task/types'
 import {
   persistLocationDescription,
   requireProjectLocation,
-  resolveAnalysisModel,
+  resolveStoryboardLlmModel,
 } from './shot-ai-persist'
 import { runShotPromptCompletion } from './shot-ai-prompt-runtime'
 import { parseJsonObject, readRequiredString, type AnyObj } from './shot-ai-prompt-utils'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 
 export async function handleModifyLocationTask(job: Job<TaskJobData>, payload: AnyObj) {
   const locationId = readRequiredString(payload.locationId, 'locationId')
@@ -19,12 +19,13 @@ export async function handleModifyLocationTask(job: Job<TaskJobData>, payload: A
   const imageIndex = Number.isFinite(imageIndexValue) ? Math.max(0, Math.floor(imageIndexValue)) : 0
   const currentDescription = readRequiredString(payload.currentDescription, 'currentDescription')
   const modifyInstruction = readRequiredString(payload.modifyInstruction, 'modifyInstruction')
-  const novelData = await resolveAnalysisModel(job.data.projectId, job.data.userId)
+  const novelData = await resolveStoryboardLlmModel(job.data.projectId, job.data.userId)
   const location = await requireProjectLocation(locationId, novelData.id)
 
-  const finalPrompt = buildPrompt({
+  const finalPrompt = await buildPromptAsync({
     promptId: PROMPT_IDS.NP_LOCATION_MODIFY,
     locale: job.data.locale,
+    userId: job.data.userId,
     variables: {
       location_name: location.name,
       location_input: currentDescription,

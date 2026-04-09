@@ -28,8 +28,8 @@ import {
   persistStoryboardOutputs,
   type JsonRecord,
 } from './script-to-storyboard-helpers'
-import { buildPrompt, getPromptTemplate, PROMPT_IDS } from '@/lib/prompt-i18n'
-import { resolveAnalysisModel } from './resolve-analysis-model'
+import { buildPromptAsync, getPromptTemplateWithOverrides, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { resolveStoryboardLlmModel } from './resolve-analysis-model'
 import { createArtifact } from '@/lib/run-runtime/service'
 import { assertWorkflowRunActive, withWorkflowRunLease } from '@/lib/run-runtime/workflow-lease'
 import {
@@ -126,9 +126,10 @@ export async function handleScriptToStoryboardTask(job: Job<TaskJobData>) {
   }
   const skipVoiceAnalyze = !!retryStepKey && retryStepKey !== 'voice_analyze'
 
-  const model = await resolveAnalysisModel({
+  const model = await resolveStoryboardLlmModel({
     userId: job.data.userId,
     inputModel,
+    projectStoryboardLlmModel: novelData.storyboardLlmModel,
     projectAnalysisModel: novelData.analysisModel,
   })
   const [llmCapabilityOptions, workflowConcurrency] = await Promise.all([
@@ -144,10 +145,10 @@ export async function handleScriptToStoryboardTask(job: Job<TaskJobData>) {
   const reasoningEffort = requestedReasoningEffort
     || (isReasoningEffort(capabilityReasoningEffort) ? capabilityReasoningEffort : 'high')
 
-  const phase1PlanTemplate = getPromptTemplate(PROMPT_IDS.NP_AGENT_STORYBOARD_PLAN, job.data.locale)
-  const phase2CinematographyTemplate = getPromptTemplate(PROMPT_IDS.NP_AGENT_CINEMATOGRAPHER, job.data.locale)
-  const phase2ActingTemplate = getPromptTemplate(PROMPT_IDS.NP_AGENT_ACTING_DIRECTION, job.data.locale)
-  const phase3DetailTemplate = getPromptTemplate(PROMPT_IDS.NP_AGENT_STORYBOARD_DETAIL, job.data.locale)
+  const phase1PlanTemplate = await getPromptTemplateWithOverrides(PROMPT_IDS.NP_AGENT_STORYBOARD_PLAN, job.data.locale, job.data.userId)
+  const phase2CinematographyTemplate = await getPromptTemplateWithOverrides(PROMPT_IDS.NP_AGENT_CINEMATOGRAPHER, job.data.locale, job.data.userId)
+  const phase2ActingTemplate = await getPromptTemplateWithOverrides(PROMPT_IDS.NP_AGENT_ACTING_DIRECTION, job.data.locale, job.data.userId)
+  const phase3DetailTemplate = await getPromptTemplateWithOverrides(PROMPT_IDS.NP_AGENT_STORYBOARD_DETAIL, job.data.locale, job.data.userId)
   const payloadMeta = typeof payload.meta === 'object' && payload.meta !== null
     ? (payload.meta as AnyObj)
     : {}
@@ -458,9 +459,10 @@ export async function handleScriptToStoryboardTask(job: Job<TaskJobData>) {
         throw new Error('No novel text to analyze')
       }
 
-      const voicePrompt = buildPrompt({
+      const voicePrompt = await buildPromptAsync({
         promptId: PROMPT_IDS.NP_VOICE_ANALYSIS,
         locale: job.data.locale,
+        userId: job.data.userId,
         variables: {
           input: episode.novelText,
           characters_lib_name: (novelData.characters || []).length > 0

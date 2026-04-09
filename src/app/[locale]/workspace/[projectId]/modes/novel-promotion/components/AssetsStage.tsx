@@ -209,6 +209,8 @@ export default function AssetsStage({
     activeTaskKeys,
     registerTransientTaskKey,
     clearTransientTaskKey,
+    handleGenerateAllImages,
+    handleRegenerateAllImages,
   } = useBatchGeneration({
     projectId,
     handleGenerateImage
@@ -388,6 +390,8 @@ export default function AssetsStage({
         isAnalyzingAssets={isAnalyzingAssets}
         isGlobalAnalyzing={isGlobalAnalyzing}
         onGlobalAnalyze={handleGlobalAnalyze}
+        onGenerateAllImages={handleGenerateAllImages}
+        onRegenerateAllImages={handleRegenerateAllImages}
         episodeId={episodeFilter}
         onEpisodeChange={setEpisodeFilter}
         episodes={episodeOptions}

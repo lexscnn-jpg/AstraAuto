@@ -5,7 +5,7 @@ import { createOpenAICompatClient, parseDataUrl, resolveOpenAICompatClientConfig
 import { toFile } from 'openai'
 
 type OpenAIVideoSize = '720x1280' | '1280x720' | '1024x1792' | '1792x1024'
-type OpenAIVideoSeconds = '4' | '8' | '12'
+type OpenAIVideoSeconds = '4' | '8' | '10' | '12' | '15'
 type OpenAIVideoAspectRatio =
   | '16:9'
   | '9:16'
@@ -43,7 +43,9 @@ function assertAllowedOptions(options: Record<string, unknown>) {
 function normalizeDuration(value: unknown): OpenAIVideoSeconds | undefined {
   if (value === 4 || value === '4') return '4'
   if (value === 8 || value === '8') return '8'
+  if (value === 10 || value === '10') return '10'
   if (value === 12 || value === '12') return '12'
+  if (value === 15 || value === '15') return '15'
   if (value === undefined) return undefined
   throw new Error(`OPENAI_COMPAT_VIDEO_DURATION_UNSUPPORTED: ${String(value)}`)
 }
@@ -131,6 +133,24 @@ function resolveFinalSize(options: Record<string, unknown>): OpenAIVideoSize | u
   return normalizedSize || normalizedResolution
 }
 
+interface Sora2VariantParams {
+  model: string
+  size: OpenAIVideoSize
+  seconds: OpenAIVideoSeconds
+}
+
+const SORA2_VARIANTS: Record<string, Sora2VariantParams> = {
+  'sora-2':                     { model: 'sora-2', size: '720x1280',  seconds: '10' },
+  'sora_video2':                { model: 'sora-2', size: '720x1280',  seconds: '10' },
+  'sora_video2-landscape':      { model: 'sora-2', size: '1280x720',  seconds: '10' },
+  'sora_video2-15s':            { model: 'sora-2', size: '720x1280',  seconds: '15' },
+  'sora_video2-landscape-15s':  { model: 'sora-2', size: '1280x720',  seconds: '15' },
+}
+
+function resolveSora2Variant(modelId: string): Sora2VariantParams | null {
+  return SORA2_VARIANTS[modelId] ?? null
+}
+
 function encodeProviderId(providerId: string): string {
   return Buffer.from(providerId, 'utf8').toString('base64url')
 }
@@ -159,9 +179,13 @@ export async function generateVideoViaOpenAICompat(request: OpenAICompatVideoReq
   const config = await resolveOpenAICompatClientConfig(userId, providerId)
   const client = createOpenAICompatClient(config)
 
-  const selectedModelId = normalizeModel(modelId || options.modelId)
-  const seconds = normalizeDuration(options.duration)
-  const size = resolveFinalSize(options)
+  const rawModelId = normalizeModel(modelId || options.modelId)
+  const sora2 = resolveSora2Variant(rawModelId)
+
+  const selectedModelId = sora2 ? sora2.model : rawModelId
+  const seconds = sora2 ? sora2.seconds : normalizeDuration(options.duration)
+  const size = sora2 ? sora2.size : resolveFinalSize(options)
+
   const trimmedPrompt = prompt.trim()
   if (!trimmedPrompt) {
     throw new Error('OPENAI_COMPAT_VIDEO_PROMPT_REQUIRED')

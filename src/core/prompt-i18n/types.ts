@@ -14,4 +14,5 @@ export type BuildPromptInput = {
   promptId: PromptId
   locale: PromptLocale
   variables?: PromptVariables
+  userId?: string
 }

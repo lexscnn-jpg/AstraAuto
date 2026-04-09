@@ -1,6 +1,6 @@
 import { PROMPT_CATALOG } from './catalog'
 import { PromptI18nError } from './errors'
-import { getPromptTemplate } from './template-store'
+import { getPromptTemplate, getPromptTemplateWithOverrides } from './template-store'
 import type { BuildPromptInput } from './types'
 
 const SINGLE_PLACEHOLDER_PATTERN = /\{([A-Za-z0-9_]+)\}/g
@@ -31,18 +31,9 @@ function replaceAllPlaceholders(template: string, key: string, value: string): s
   return template.replace(pattern, value)
 }
 
-export function buildPrompt(input: BuildPromptInput): string {
-  const { promptId, locale, variables = {} } = input
-  const entry = PROMPT_CATALOG[promptId]
-  if (!entry) {
-    throw new PromptI18nError(
-      'PROMPT_ID_UNREGISTERED',
-      promptId,
-      `Prompt is not registered: ${promptId}`,
-    )
-  }
-
-  const template = getPromptTemplate(promptId, locale)
+function renderTemplate(template: string, input: BuildPromptInput): string {
+  const { promptId, variables = {} } = input
+  const entry = PROMPT_CATALOG[promptId]!
 
   const templatePlaceholders = extractPlaceholders(template)
   const defined = new Set(entry.variableKeys)
@@ -95,4 +86,40 @@ export function buildPrompt(input: BuildPromptInput): string {
   }
 
   return rendered
+}
+
+/**
+ * 同步版本（backward-compatible）：不查用户覆写。
+ */
+export function buildPrompt(input: BuildPromptInput): string {
+  const { promptId, locale } = input
+  const entry = PROMPT_CATALOG[promptId]
+  if (!entry) {
+    throw new PromptI18nError(
+      'PROMPT_ID_UNREGISTERED',
+      promptId,
+      `Prompt is not registered: ${promptId}`,
+    )
+  }
+
+  const template = getPromptTemplate(promptId, locale)
+  return renderTemplate(template, input)
+}
+
+/**
+ * 异步版本：当传入 userId 时优先使用用户级覆写（user override）。
+ */
+export async function buildPromptAsync(input: BuildPromptInput): Promise<string> {
+  const { promptId, locale, userId } = input
+  const entry = PROMPT_CATALOG[promptId]
+  if (!entry) {
+    throw new PromptI18nError(
+      'PROMPT_ID_UNREGISTERED',
+      promptId,
+      `Prompt is not registered: ${promptId}`,
+    )
+  }
+
+  const template = await getPromptTemplateWithOverrides(promptId, locale, userId)
+  return renderTemplate(template, input)
 }

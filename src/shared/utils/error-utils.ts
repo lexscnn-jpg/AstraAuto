@@ -39,7 +39,7 @@ export function isAbortError(error: unknown): boolean {
     return false
 }
 
-export function resolveClientError(error: unknown, fallbackCode: UnifiedErrorCode = 'INTERNAL_ERROR'): {
+export function resolveClientError(error: unknown, fallbackCode: UnifiedErrorCode = 'INTERNAL_ERROR', locale: string = 'zh'): {
     code: UnifiedErrorCode
     message: string
     rawMessage: string
@@ -51,7 +51,7 @@ export function resolveClientError(error: unknown, fallbackCode: UnifiedErrorCod
 
     return {
         code: normalized.code,
-        message: getUserMessageByCode(normalized.code),
+        message: getUserMessageByCode(normalized.code, locale),
         rawMessage: normalized.message,
     }
 }

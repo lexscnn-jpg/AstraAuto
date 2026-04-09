@@ -23,8 +23,7 @@ import {
 
 interface UseBatchGenerationProps {
     projectId: string
-    // 🔥 V6.6：移除 onGenerateImage，内部使用 mutation hooks
-    handleGenerateImage?: (type: 'character' | 'location', id: string, appearanceId?: string, count?: number) => Promise<void> | void
+    handleGenerateImage?: (type: 'character' | 'location' | 'prop', id: string, appearanceId?: string, count?: number) => Promise<void> | void
 }
 
 export function useBatchGeneration({
@@ -36,6 +35,7 @@ export function useBatchGeneration({
     const { data: assets } = useProjectAssets(projectId)
     const characters = useMemo(() => assets?.characters ?? [], [assets?.characters])
     const locations = useMemo(() => assets?.locations ?? [], [assets?.locations])
+    const props = useMemo(() => assets?.props ?? [], [assets?.props])
     const { count: characterGenerationCount } = useImageGenerationCount('character')
     const { count: locationGenerationCount } = useImageGenerationCount('location')
 
@@ -48,13 +48,15 @@ export function useBatchGeneration({
 
     // 🔥 内部图片生成函数
     const internalHandleGenerateImage = useCallback(async (
-        type: 'character' | 'location',
+        type: 'character' | 'location' | 'prop',
         id: string,
         appearanceId?: string,
         count?: number,
     ) => {
         if (type === 'character' && appearanceId) {
             await generateCharacterImage.mutateAsync({ characterId: id, appearanceId, count })
+        } else if (type === 'prop') {
+            await generateLocationImage.mutateAsync({ locationId: id, count, kind: 'prop' })
         } else if (type === 'location') {
             await generateLocationImage.mutateAsync({ locationId: id, count })
         }
@@ -143,14 +145,13 @@ export function useBatchGeneration({
     // 生成全部资产图片（仅缺失图片的）
     const handleGenerateAllImages = async () => {
         const tasks: Array<{
-            type: 'character' | 'location'
+            type: 'character' | 'location' | 'prop'
             id: string
             appearanceId?: string
             appearanceIndex?: number
             key: string
         }> = []
 
-        // 收集角色资产
         characters.forEach(char => {
             const appearances = getAppearances(char)
             appearances.forEach(app => {
@@ -166,7 +167,6 @@ export function useBatchGeneration({
             })
         })
 
-        // 收集场景资产
         locations.forEach(loc => {
             const hasImage = loc.images?.some(img => img.imageUrl)
             if (!hasImage) {
@@ -174,6 +174,17 @@ export function useBatchGeneration({
                     type: 'location',
                     id: loc.id,
                     key: `location-${loc.id}-group`
+                })
+            }
+        })
+
+        props.forEach(prop => {
+            const hasImage = prop.images?.some(img => img.imageUrl)
+            if (!hasImage) {
+                tasks.push({
+                    type: 'prop',
+                    id: prop.id,
+                    key: `prop-${prop.id}-group`
                 })
             }
         })
@@ -243,7 +254,7 @@ export function useBatchGeneration({
         if (!confirm(t('toolbar.regenerateAllConfirm'))) return
 
         const tasks: Array<{
-            type: 'character' | 'location'
+            type: 'character' | 'location' | 'prop'
             id: string
             appearanceId?: string
             appearanceIndex?: number
@@ -268,6 +279,14 @@ export function useBatchGeneration({
                 type: 'location',
                 id: loc.id,
                 key: `location-${loc.id}-group`
+            })
+        })
+
+        props.forEach(prop => {
+            tasks.push({
+                type: 'prop',
+                id: prop.id,
+                key: `prop-${prop.id}-group`
             })
         })
 

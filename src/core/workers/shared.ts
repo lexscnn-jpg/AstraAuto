@@ -2,7 +2,7 @@ import { UnrecoverableError, type Job } from 'bullmq'
 import { prisma } from '@/lib/prisma'
 import { createScopedLogger } from '@/lib/logging/core'
 import type { LLMStreamChunk } from '@/lib/llm-observe/types'
-import { TaskTerminatedError } from '@/lib/task/errors'
+import { TaskTerminatedError, TaskPausedError } from '@/lib/task/errors'
 import {
   rollbackTaskBillingForTask,
   touchTaskHeartbeat,
@@ -465,6 +465,22 @@ export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Jo
       },
     })
   } catch (error: unknown) {
+    if (error instanceof TaskPausedError) {
+      logger.info({
+        action: 'task.paused',
+        message: `Task paused: ${error.message}`,
+        durationMs: Date.now() - startedAt,
+      })
+      if (billingInfo?.billable && billingInfo.freezeId) {
+        billingInfo = (await rollbackTaskBilling({
+          id: taskId,
+          billingInfo,
+        })) as TaskBillingInfo
+        await updateTaskBillingInfo(taskId, billingInfo)
+      }
+      throw new UnrecoverableError('Task paused')
+    }
+
     if (error instanceof TaskTerminatedError) {
       if (billingInfo?.billable) {
         billingInfo = (await rollbackTaskBilling({

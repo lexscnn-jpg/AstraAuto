@@ -3,6 +3,8 @@
 import { SessionProvider } from "next-auth/react"
 import { ToastProvider } from "@/contexts/ToastContext"
 import { QueryProvider } from "@/components/providers/QueryProvider"
+import { GlobalTaskProvider } from "@/contexts/GlobalTaskContext"
+import GlobalTaskTray from "@/shared/components/task/GlobalTaskTray"
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -12,7 +14,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     >
       <QueryProvider>
         <ToastProvider>
-          {children}
+          <GlobalTaskProvider>
+            {children}
+            <GlobalTaskTray />
+          </GlobalTaskProvider>
         </ToastProvider>
       </QueryProvider>
     </SessionProvider>

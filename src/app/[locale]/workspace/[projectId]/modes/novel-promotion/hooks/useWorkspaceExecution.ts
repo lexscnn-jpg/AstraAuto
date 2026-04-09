@@ -90,8 +90,9 @@ export function useWorkspaceExecution({
   const scriptToStoryboardStream = useScriptToStoryboardRunStream({ projectId, episodeId })
   const handledStoryToScriptRunIdsRef = useRef<Set<string>>(new Set())
   const handledScriptToStoryboardRunIdsRef = useRef<Set<string>>(new Set())
-  const storyToScriptWasActiveRef = useRef(false)
-  const scriptToStoryboardWasActiveRef = useRef(false)
+  const activeRunCountRef = useRef(0)
+  const storyToScriptWasActiveRef = useRef<Set<string>>(new Set())
+  const scriptToStoryboardWasActiveRef = useRef<Set<string>>(new Set())
 
   const finalizeStoryToScriptSuccess = useCallback(async (runId: string) => {
     const normalizedRunId = runId.trim()
@@ -189,6 +190,7 @@ export function useWorkspaceExecution({
     }
 
     try {
+      activeRunCountRef.current += 1
       setIsTransitioning(true)
       setStoryToScriptConsoleMinimized(false)
 
@@ -216,8 +218,11 @@ export function useWorkspaceExecution({
         : rawMessage
       alert(`${t('execution.prepareFailed')}: ${friendlyMessage}`)
     } finally {
-      setIsTransitioning(false)
-      setTransitionProgress({ message: '', step: '' })
+      activeRunCountRef.current = Math.max(0, activeRunCountRef.current - 1)
+      if (activeRunCountRef.current === 0) {
+        setIsTransitioning(false)
+        setTransitionProgress({ message: '', step: '' })
+      }
     }
   }, [analysisModel, episodeId, finalizeStoryToScriptSuccess, novelText, onUpdateConfig, storyToScriptStream, t])
 
@@ -228,6 +233,7 @@ export function useWorkspaceExecution({
     }
 
     try {
+      activeRunCountRef.current += 1
       setScriptToStoryboardConsoleMinimized(false)
       setIsConfirmingAssets(true)
       setTransitionProgress({ message: t('execution.scriptToStoryboardRunning'), step: 'streaming' })
@@ -249,34 +255,36 @@ export function useWorkspaceExecution({
       const rawMessage = getErrorMessage(err)
       alert(`${t('execution.generationFailed')}: ${isRunStreamTimeoutMessage(rawMessage) ? t('execution.taskStreamTimeout') : rawMessage}`)
     } finally {
+      activeRunCountRef.current = Math.max(0, activeRunCountRef.current - 1)
       setIsConfirmingAssets(false)
-      setTransitionProgress({ message: '', step: '' })
+      if (activeRunCountRef.current === 0) {
+        setTransitionProgress({ message: '', step: '' })
+      }
     }
   }, [analysisModel, episodeId, finalizeScriptToStoryboardSuccess, scriptToStoryboardStream, t])
 
   useEffect(() => {
+    const runId = storyToScriptStream.runId || ''
     const active = (
       storyToScriptStream.isRunning ||
       storyToScriptStream.isRecoveredRunning ||
       storyToScriptStream.status === 'running'
     )
     if (active) {
-      storyToScriptWasActiveRef.current = true
+      if (runId) storyToScriptWasActiveRef.current.add(runId)
       return
     }
-    if (storyToScriptStream.status === 'completed' && storyToScriptWasActiveRef.current) {
-      storyToScriptWasActiveRef.current = false
-      if (storyToScriptStream.runId) {
-        void finalizeStoryToScriptSuccess(storyToScriptStream.runId)
-      }
+    if (storyToScriptStream.status === 'completed' && runId && storyToScriptWasActiveRef.current.has(runId)) {
+      storyToScriptWasActiveRef.current.delete(runId)
+      void finalizeStoryToScriptSuccess(runId)
       return
     }
-    if (storyToScriptStream.status === 'completed' && currentStage === 'config' && storyToScriptStream.runId) {
-      void finalizeStoryToScriptSuccess(storyToScriptStream.runId)
+    if (storyToScriptStream.status === 'completed' && currentStage === 'config' && runId) {
+      void finalizeStoryToScriptSuccess(runId)
       return
     }
     if (storyToScriptStream.status === 'failed' || storyToScriptStream.status === 'idle') {
-      storyToScriptWasActiveRef.current = false
+      if (runId) storyToScriptWasActiveRef.current.delete(runId)
     }
   }, [
     currentStage,
@@ -288,28 +296,27 @@ export function useWorkspaceExecution({
   ])
 
   useEffect(() => {
+    const runId = scriptToStoryboardStream.runId || ''
     const active = (
       scriptToStoryboardStream.isRunning ||
       scriptToStoryboardStream.isRecoveredRunning ||
       scriptToStoryboardStream.status === 'running'
     )
     if (active) {
-      scriptToStoryboardWasActiveRef.current = true
+      if (runId) scriptToStoryboardWasActiveRef.current.add(runId)
       return
     }
-    if (scriptToStoryboardStream.status === 'completed' && scriptToStoryboardWasActiveRef.current) {
-      scriptToStoryboardWasActiveRef.current = false
-      if (scriptToStoryboardStream.runId) {
-        void finalizeScriptToStoryboardSuccess(scriptToStoryboardStream.runId)
-      }
+    if (scriptToStoryboardStream.status === 'completed' && runId && scriptToStoryboardWasActiveRef.current.has(runId)) {
+      scriptToStoryboardWasActiveRef.current.delete(runId)
+      void finalizeScriptToStoryboardSuccess(runId)
       return
     }
-    if (scriptToStoryboardStream.status === 'completed' && currentStage === 'script' && scriptToStoryboardStream.runId) {
-      void finalizeScriptToStoryboardSuccess(scriptToStoryboardStream.runId)
+    if (scriptToStoryboardStream.status === 'completed' && currentStage === 'script' && runId) {
+      void finalizeScriptToStoryboardSuccess(runId)
       return
     }
     if (scriptToStoryboardStream.status === 'failed' || scriptToStoryboardStream.status === 'idle') {
-      scriptToStoryboardWasActiveRef.current = false
+      if (runId) scriptToStoryboardWasActiveRef.current.delete(runId)
     }
   }, [
     currentStage,

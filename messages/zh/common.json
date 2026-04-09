@@ -1,5 +1,5 @@
 {
-    "appName": "AstraAuto",
+    "appName": "星辰自动漫剧",
     "betaVersion": "Beta v{version}",
     "updateNotice": {
         "title": "发现新版本",
@@ -143,6 +143,18 @@
             "video": "处理失败",
             "audio": "处理失败",
             "text": "处理失败"
-        }
+        },
+        "paused": "已暂停"
+    },
+    "taskActions": {
+        "cancel": "取消",
+        "confirmCancel": "确认取消？",
+        "cancelling": "取消中…",
+        "pause": "暂停",
+        "resume": "恢复"
+    },
+    "globalTasks": {
+        "title": "后台任务",
+        "activeTasks": "个任务运行中"
     }
 }

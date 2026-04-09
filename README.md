@@ -81,7 +81,7 @@ npm install
 
 # 只启动基础设施
 # 注意：docker-compose.yml 将服务映射到非标准端口，.env.example 已按此预设
-mysql:13306  redis:16379  minio:19000
+mysql:61890  redis:61891  minio:61892
 docker compose up mysql redis minio -d
 
 # 初始化数据库表结构（首次必须执行，跳过会导致启动后报错）
@@ -96,7 +96,7 @@ npm run dev
 
 ---
 
-访问 [http://localhost:13000](http://localhost:13000)（方式一、二）或 [http://localhost:3000](http://localhost:3000)（方式三）开始使用！
+访问 [http://localhost:61888](http://localhost:61888)（方式一、二）或 [http://localhost:3000](http://localhost:3000)（方式三）开始使用！
 
 > 首次启动会自动完成数据库初始化，无需任何额外配置。
 

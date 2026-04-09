@@ -2,7 +2,7 @@ import type { Job } from 'bullmq'
 import { reportTaskProgress } from '@/lib/workers/shared'
 import { assertTaskActive } from '@/lib/workers/utils'
 import type { TaskJobData } from '@/lib/task/types'
-import { resolveAnalysisModel } from './shot-ai-persist'
+import { resolveStoryboardLlmModel } from './shot-ai-persist'
 import { runShotPromptCompletion } from './shot-ai-prompt-runtime'
 import {
   parseShotPromptResponse,
@@ -10,14 +10,14 @@ import {
   readText,
   type AnyObj,
 } from './shot-ai-prompt-utils'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 
 export async function handleModifyShotPromptTask(job: Job<TaskJobData>, payload: AnyObj) {
   const currentPrompt = readRequiredString(payload.currentPrompt, 'currentPrompt')
   const currentVideoPrompt = readText(payload.currentVideoPrompt)
   const modifyInstruction = readRequiredString(payload.modifyInstruction, 'modifyInstruction')
   const referencedAssets = Array.isArray(payload.referencedAssets) ? payload.referencedAssets : []
-  const novelData = await resolveAnalysisModel(job.data.projectId, job.data.userId)
+  const novelData = await resolveStoryboardLlmModel(job.data.projectId, job.data.userId)
 
   const assetDescriptions = referencedAssets
     .map((asset) => {
@@ -33,9 +33,10 @@ export async function handleModifyShotPromptTask(job: Job<TaskJobData>, payload:
   const userInput = assetDescriptions
     ? `${modifyInstruction}\n\n引用的资产描述：${assetDescriptions}`
     : modifyInstruction
-  const finalPrompt = buildPrompt({
+  const finalPrompt = await buildPromptAsync({
     promptId: PROMPT_IDS.NP_IMAGE_PROMPT_MODIFY,
     locale: job.data.locale,
+    userId: job.data.userId,
     variables: {
       prompt_input: currentPrompt,
       video_prompt_input: currentVideoPrompt || '无',

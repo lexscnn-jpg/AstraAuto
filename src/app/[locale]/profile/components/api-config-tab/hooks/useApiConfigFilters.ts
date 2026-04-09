@@ -29,6 +29,7 @@ const MODEL_PROVIDER_KEYS = [
   'minimax',
   'vidu',
   'fal',
+  'apiyi',
   'gemini-compatible',
   'openai-compatible',
 ]

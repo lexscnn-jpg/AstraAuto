@@ -1,7 +1,7 @@
 import type { Job } from 'bullmq'
 import { executeAiTextStep } from '@/lib/ai-runtime'
 import { withInternalLLMStreamCallbacks } from '@/lib/llm-observe/internal-stream-context'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 import type { TaskJobData } from '@/lib/task/types'
 import { reportTaskProgress } from '@/lib/workers/shared'
 import { assertTaskActive } from '@/lib/workers/utils'
@@ -28,9 +28,10 @@ export async function handleAiStoryExpandTask(job: Job<TaskJobData>) {
     ? PROMPT_IDS.NP_AI_STORY_OUTLINE
     : PROMPT_IDS.NP_AI_STORY_EXPAND
 
-  const prompt = buildPrompt({
+  const prompt = await buildPromptAsync({
     promptId,
     locale: job.data.locale,
+    userId: job.data.userId,
     variables: {
       input: promptInput,
     },

@@ -22,13 +22,12 @@ export const POST = apiHandler(async (
     // 🔐 统一权限验证
     const authResult = await requireProjectAuthLight(projectId)
     if (isErrorResponse(authResult)) return authResult
-    const { episodes, clearExisting = false, importStatus } = await request.json()
+    const { episodes, clearExisting = false, forceReplace = false, importStatus } = await request.json()
 
     if (!episodes || !Array.isArray(episodes)) {
         throw new ApiError('INVALID_PARAMS')
     }
 
-    // 验证项目存在
     const project = await prisma.novelPromotionProject.findFirst({
         where: { projectId }
     })
@@ -37,8 +36,24 @@ export const POST = apiHandler(async (
         throw new ApiError('NOT_FOUND')
     }
 
-    // 如果需要清空现有剧集
     if (clearExisting) {
+        const existingCount = await prisma.novelPromotionEpisode.count({
+            where: { novelPromotionProjectId: project.id }
+        })
+
+        if (
+            existingCount > episodes.length &&
+            existingCount >= 3 &&
+            !forceReplace
+        ) {
+            throw new ApiError('INVALID_PARAMS', {
+                message: `Safety: would replace ${existingCount} episodes with ${episodes.length}. Confirm with forceReplace.`,
+                code: 'EPISODE_COUNT_SAFETY',
+                existingCount,
+                newCount: episodes.length,
+            })
+        }
+
         await prisma.novelPromotionEpisode.deleteMany({
             where: { novelPromotionProjectId: project.id }
         })

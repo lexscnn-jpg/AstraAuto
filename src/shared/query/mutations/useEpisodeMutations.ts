@@ -92,6 +92,7 @@ export function useSaveProjectEpisodesBatch(projectId: string) {
         novelText?: string
       }>
       clearExisting?: boolean
+      forceReplace?: boolean
       importStatus?: 'pending' | 'completed'
       triggerGlobalAnalysis?: boolean
     }) =>

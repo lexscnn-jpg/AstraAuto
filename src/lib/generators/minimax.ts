@@ -6,7 +6,13 @@ import { logInfo as _ulogInfo, logError as _ulogError } from '@/lib/logging/core
  * 视频：MiniMax-Hailuo-2.3, MiniMax-Hailuo-2.3-Fast, MiniMax-Hailuo-02, T2V-01, T2V-01-Director
  */
 
-import { BaseVideoGenerator, VideoGenerateParams, GenerateResult } from './base'
+import {
+    BaseImageGenerator,
+    BaseVideoGenerator,
+    ImageGenerateParams,
+    VideoGenerateParams,
+    GenerateResult,
+} from './base'
 import { getProviderConfig } from '@/lib/api-config'
 import { normalizeToBase64ForGeneration } from '@/lib/media/outbound-image'
 
@@ -314,6 +320,113 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
         } catch (error: unknown) {
             _ulogError(`${logPrefix} 生成失败:`, error)
             throw error
+        }
+    }
+}
+
+const MINIMAX_IMAGE_PROMPT_LIMIT = 1500
+
+function truncatePromptForMinimax(prompt: string): string {
+    if (prompt.length <= MINIMAX_IMAGE_PROMPT_LIMIT) return prompt
+
+    const jsonStart = prompt.indexOf('{')
+    const jsonEnd = prompt.lastIndexOf('}')
+    if (jsonStart === -1 || jsonEnd === -1 || jsonEnd <= jsonStart) {
+        return prompt.slice(0, MINIMAX_IMAGE_PROMPT_LIMIT)
+    }
+
+    const prefix = prompt.slice(0, jsonStart)
+    const suffix = prompt.slice(jsonEnd + 1)
+    const jsonBlock = prompt.slice(jsonStart, jsonEnd + 1)
+
+    try {
+        const parsed = JSON.parse(jsonBlock)
+        const panel = parsed?.panel
+        if (panel) {
+            delete panel.photography_rules
+            delete panel.acting_notes
+            delete panel.video_prompt
+            if (panel.characters && Array.isArray(panel.characters)) {
+                panel.characters = panel.characters.map((c: Record<string, unknown>) => ({ name: c.name, slot: c.slot }))
+            }
+        }
+        const ctx = parsed?.context
+        if (ctx?.character_appearances && Array.isArray(ctx.character_appearances)) {
+            ctx.character_appearances = ctx.character_appearances.map((c: Record<string, string>) => ({
+                name: c.name,
+                description: c.description ? c.description.slice(0, 80) : undefined,
+            }))
+        }
+        if (ctx?.location_reference) {
+            delete ctx.location_reference.available_slots
+            if (ctx.location_reference.description) {
+                ctx.location_reference.description = ctx.location_reference.description.slice(0, 80)
+            }
+        }
+        const compactJson = JSON.stringify(parsed)
+        const rebuilt = prefix + compactJson + suffix
+        if (rebuilt.length <= MINIMAX_IMAGE_PROMPT_LIMIT) return rebuilt
+        return rebuilt.slice(0, MINIMAX_IMAGE_PROMPT_LIMIT)
+    } catch {
+        return prompt.slice(0, MINIMAX_IMAGE_PROMPT_LIMIT)
+    }
+}
+
+export class MinimaxImageGenerator extends BaseImageGenerator {
+    protected async doGenerate(params: ImageGenerateParams): Promise<GenerateResult> {
+        const userId = params.userId
+        const providerConfig = await getProviderConfig(userId, 'minimax')
+        const apiKey = providerConfig.apiKey
+        if (!apiKey) throw new Error('MiniMax API key not configured')
+
+        const modelId = (params.options?.modelId as string) || 'image-01'
+        const aspectRatio = params.options?.aspectRatio || '1:1'
+        const truncatedPrompt = truncatePromptForMinimax(params.prompt)
+
+        const body: Record<string, unknown> = {
+            model: modelId,
+            prompt: truncatedPrompt,
+            aspect_ratio: aspectRatio,
+            prompt_optimizer: true,
+        }
+
+        if (truncatedPrompt.length < params.prompt.length) {
+            _ulogInfo(`[MiniMax Image] prompt truncated from ${params.prompt.length} to ${truncatedPrompt.length} chars`)
+        }
+        _ulogInfo(`[MiniMax Image] generating with model=${modelId}, aspect_ratio=${aspectRatio}`)
+
+        const response = await fetch(`${MINIMAX_BASE_URL}/image_generation`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify(body),
+        })
+
+        if (!response.ok) {
+            const text = await response.text().catch(() => '')
+            throw new Error(`MiniMax image API error ${response.status}: ${text}`)
+        }
+
+        const result = await response.json() as {
+            base_resp: { status_code: number; status_msg: string }
+            data?: { image_urls?: string[] }
+        }
+
+        if (result.base_resp.status_code !== 0) {
+            throw new Error(`MiniMax image generation failed: ${result.base_resp.status_msg}`)
+        }
+
+        const imageUrls = result.data?.image_urls || []
+        if (imageUrls.length === 0) {
+            throw new Error('MiniMax returned no images')
+        }
+
+        return {
+            success: true,
+            imageUrl: imageUrls[0],
+            imageUrls,
         }
     }
 }

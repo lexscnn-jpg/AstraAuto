@@ -15,7 +15,7 @@ import {
   resolveProjectModel,
 } from './character-profile-helpers'
 import { createWorkerLLMStreamCallbacks, createWorkerLLMStreamContext } from './llm-stream'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 
 type ConfirmProfileOptions = {
   suppressProgress?: boolean
@@ -40,6 +40,13 @@ async function handleConfirmProfile(
     throw new Error('Character not found')
   }
 
+  if (character.profileConfirmed && !payload.profileData) {
+    return {
+      success: true,
+      character: { ...character, profileConfirmed: true },
+    }
+  }
+
   let finalProfileData = character.profileData
   if (payload.profileData) {
     if (!validateProfileData(payload.profileData)) {
@@ -58,9 +65,10 @@ async function handleConfirmProfile(
   }
 
   const parsedProfile = JSON.parse(finalProfileData) as AnyObj
-  const promptTemplate = buildPrompt({
+  const promptTemplate = await buildPromptAsync({
     promptId: PROMPT_IDS.NP_AGENT_CHARACTER_VISUAL,
     locale: job.data.locale,
+    userId: job.data.userId,
     variables: {
       character_profiles: JSON.stringify(
         [
@@ -156,14 +164,43 @@ async function handleConfirmProfile(
   }
 
   await prisma.$transaction(async (tx) => {
-    await tx.characterAppearance.deleteMany({
+    const existingAppearances = await tx.characterAppearance.findMany({
       where: { characterId: character.id },
+      orderBy: { appearanceIndex: 'asc' },
     })
 
-    for (const appearanceRow of appearanceRows) {
-      await tx.characterAppearance.create({
-        data: appearanceRow,
-      })
+    if (existingAppearances.length > 0) {
+      for (let i = 0; i < appearanceRows.length; i++) {
+        const existing = existingAppearances[i]
+        if (existing) {
+          await tx.characterAppearance.update({
+            where: { id: existing.id },
+            data: {
+              changeReason: appearanceRows[i].changeReason,
+              description: appearanceRows[i].description,
+              descriptions: appearanceRows[i].descriptions,
+            },
+          })
+        } else {
+          await tx.characterAppearance.create({
+            data: appearanceRows[i],
+          })
+        }
+      }
+      if (existingAppearances.length > appearanceRows.length) {
+        const excessIds = existingAppearances
+          .slice(appearanceRows.length)
+          .map((a) => a.id)
+        await tx.characterAppearance.deleteMany({
+          where: { id: { in: excessIds } },
+        })
+      }
+    } else {
+      for (const appearanceRow of appearanceRows) {
+        await tx.characterAppearance.create({
+          data: appearanceRow,
+        })
+      }
     }
 
     await tx.novelPromotionCharacter.update({

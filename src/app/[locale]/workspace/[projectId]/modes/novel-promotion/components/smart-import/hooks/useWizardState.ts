@@ -41,30 +41,41 @@ export function useWizardState({ projectId, importStatus, onImportComplete, t, i
   const splitProjectEpisodesByMarkersMutation = useSplitProjectEpisodesByMarkers(projectId)
   const saveProjectEpisodesBatchMutation = useSaveProjectEpisodesBatch(projectId)
 
-  const loadSavedEpisodes = useCallback(async () => {
-    try {
-      const data = await listProjectEpisodesMutation.mutateAsync()
-      if (data.episodes && data.episodes.length > 0) {
-        const loadedEpisodes: SplitEpisode[] = data.episodes.map((ep: { episodeNumber?: number; name?: string; description?: string; novelText?: string }, idx: number) => ({
-          number: ep.episodeNumber || idx + 1,
-          title: ep.name || t('episode', { num: idx + 1 }),
-          summary: ep.description || '',
-          content: ep.novelText || '',
-          wordCount: countWords(ep.novelText || ''),
-        }))
-        setEpisodes(loadedEpisodes)
-        setStage('preview')
-      }
-    } catch (err) {
-      _ulogError('[SmartImport] 加载已保存剧集失败:', err)
-    }
-  }, [listProjectEpisodesMutation, t])
+  const listMutateRef = useRef(listProjectEpisodesMutation.mutateAsync)
+  listMutateRef.current = listProjectEpisodesMutation.mutateAsync
+  const tRef = useRef(t)
+  tRef.current = t
+
+  const loadAttemptedRef = useRef(false)
 
   useEffect(() => {
-    if (importStatus === 'pending' && episodes.length === 0) {
-      void loadSavedEpisodes()
-    }
-  }, [episodes.length, importStatus, loadSavedEpisodes])
+    if (importStatus !== 'pending' || loadAttemptedRef.current) return
+    loadAttemptedRef.current = true
+
+    let cancelled = false
+    ;(async () => {
+      try {
+        const data = await listMutateRef.current()
+        if (cancelled) return
+        if (data.episodes && data.episodes.length > 0) {
+          const loadedEpisodes: SplitEpisode[] = data.episodes.map(
+            (ep: { episodeNumber?: number; name?: string; description?: string; novelText?: string }, idx: number) => ({
+              number: ep.episodeNumber || idx + 1,
+              title: ep.name || tRef.current('episode', { num: idx + 1 }),
+              summary: ep.description || '',
+              content: ep.novelText || '',
+              wordCount: countWords(ep.novelText || ''),
+            }),
+          )
+          setEpisodes(loadedEpisodes)
+          setStage('preview')
+        }
+      } catch (err) {
+        if (!cancelled) _ulogError('[SmartImport] 加载已保存剧集失败:', err)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [importStatus])
 
 
   const performAISplit = useCallback(async () => {
@@ -78,23 +89,28 @@ export function useWizardState({ projectId, importStatus, onImportComplete, t, i
       const splitEpisodes = data.episodes || []
       setEpisodes(splitEpisodes)
 
-      let saveSucceeded = true
-      try {
-        await saveProjectEpisodesBatchMutation.mutateAsync({
-          episodes: splitEpisodes.map((ep: SplitEpisode) => ({
-            name: ep.title,
-            description: ep.summary,
-            novelText: ep.content,
-          })),
-          clearExisting: true,
-          importStatus: 'pending',
-        })
-      } catch {
-        saveSucceeded = false
-        _ulogWarn('[SmartImport] 自动保存失败，继续显示预览')
-      }
-      if (saveSucceeded) {
-        _ulogInfo('[SmartImport] 剧集已自动保存到数据库，状态：pending')
+      if (importStatus !== 'completed') {
+        let saveSucceeded = true
+        try {
+          await saveProjectEpisodesBatchMutation.mutateAsync({
+            episodes: splitEpisodes.map((ep: SplitEpisode) => ({
+              name: ep.title,
+              description: ep.summary,
+              novelText: ep.content,
+            })),
+            clearExisting: true,
+            forceReplace: true,
+            importStatus: 'pending',
+          })
+        } catch {
+          saveSucceeded = false
+          _ulogWarn('[SmartImport] 自动保存失败，继续显示预览')
+        }
+        if (saveSucceeded) {
+          _ulogInfo('[SmartImport] 剧集已自动保存到数据库，状态：pending')
+        }
+      } else {
+        _ulogInfo('[SmartImport] 已完成导入，AI分析仅更新预览，不覆盖已有剧集')
       }
 
       setStage('preview')
@@ -103,7 +119,7 @@ export function useWizardState({ projectId, importStatus, onImportComplete, t, i
       setError(message || t('errors.analyzeFailed'))
       setStage('select')
     }
-  }, [rawContent, saveProjectEpisodesBatchMutation, splitProjectEpisodesMutation, t])
+  }, [importStatus, rawContent, saveProjectEpisodesBatchMutation, splitProjectEpisodesMutation, t])
 
   const handleAnalyze = useCallback(async () => {
     _ulogInfo('[SmartImport] handleAnalyze 被调用')
@@ -156,23 +172,28 @@ export function useWizardState({ projectId, importStatus, onImportComplete, t, i
       const splitEpisodes = data.episodes || []
       setEpisodes(splitEpisodes)
 
-      let saveSucceeded = true
-      try {
-        await saveProjectEpisodesBatchMutation.mutateAsync({
-          episodes: splitEpisodes.map((ep: SplitEpisode) => ({
-            name: ep.title,
-            description: ep.summary,
-            novelText: ep.content,
-          })),
-          clearExisting: true,
-          importStatus: 'pending',
-        })
-      } catch {
-        saveSucceeded = false
-        _ulogWarn('[SmartImport] 标记分割保存失败，继续显示预览')
-      }
-      if (saveSucceeded) {
-        _ulogInfo('[SmartImport] 标记分割剧集已保存')
+      if (importStatus !== 'completed') {
+        let saveSucceeded = true
+        try {
+          await saveProjectEpisodesBatchMutation.mutateAsync({
+            episodes: splitEpisodes.map((ep: SplitEpisode) => ({
+              name: ep.title,
+              description: ep.summary,
+              novelText: ep.content,
+            })),
+            clearExisting: true,
+            forceReplace: true,
+            importStatus: 'pending',
+          })
+        } catch {
+          saveSucceeded = false
+          _ulogWarn('[SmartImport] 标记分割保存失败，继续显示预览')
+        }
+        if (saveSucceeded) {
+          _ulogInfo('[SmartImport] 标记分割剧集已保存')
+        }
+      } else {
+        _ulogInfo('[SmartImport] 已完成导入，标记分割仅更新预览，不覆盖已有剧集')
       }
 
       setStage('preview')
@@ -181,7 +202,7 @@ export function useWizardState({ projectId, importStatus, onImportComplete, t, i
       setError(message || t('errors.analyzeFailed'))
       setStage('select')
     }
-  }, [markerResult, rawContent, saveProjectEpisodesBatchMutation, splitProjectEpisodesByMarkersMutation, t])
+  }, [importStatus, markerResult, rawContent, saveProjectEpisodesBatchMutation, splitProjectEpisodesByMarkersMutation, t])
 
   const updateEpisodeTitle = useCallback((index: number, title: string) => {
     setEpisodes((prev) => prev.map((ep, i) => (i === index ? { ...ep, title } : ep)))
@@ -250,6 +271,7 @@ export function useWizardState({ projectId, importStatus, onImportComplete, t, i
           novelText: ep.content,
         })),
         clearExisting: true,
+        forceReplace: true,
         importStatus: 'completed',
         triggerGlobalAnalysis,
       })

@@ -28,6 +28,8 @@ interface AssetToolbarProps {
     isAnalyzingAssets: boolean
     isGlobalAnalyzing?: boolean
     onGlobalAnalyze?: () => void
+    onGenerateAllImages?: () => void
+    onRegenerateAllImages?: () => void
     /** Episode filter */
     episodeId: string | null
     onEpisodeChange: (episodeId: string | null) => void
@@ -162,6 +164,8 @@ export default function AssetToolbar({
     isAnalyzingAssets,
     isGlobalAnalyzing = false,
     onGlobalAnalyze,
+    onGenerateAllImages,
+    onRegenerateAllImages,
     episodeId,
     onEpisodeChange,
     episodes,
@@ -279,7 +283,28 @@ export default function AssetToolbar({
                     )}
                 </div>
                 <div className="flex items-center gap-2">
-                    {/* 打包下载按钮 */}
+                    {onGenerateAllImages && (
+                        <button
+                            onClick={onGenerateAllImages}
+                            disabled={isBatchSubmitting || isAnalyzingAssets || isGlobalAnalyzing}
+                            className="glass-btn-base glass-btn-primary flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                            title={t("toolbar.generateAll")}
+                        >
+                            <AppIcon name="image" className="w-3.5 h-3.5" />
+                            <span>{t("toolbar.generateAll")}</span>
+                        </button>
+                    )}
+                    {onRegenerateAllImages && (
+                        <button
+                            onClick={onRegenerateAllImages}
+                            disabled={isBatchSubmitting || isAnalyzingAssets || isGlobalAnalyzing}
+                            className="glass-btn-base glass-btn-secondary flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                            title={t("toolbar.regenerateAllHint")}
+                        >
+                            <AppIcon name="refresh" className="w-3.5 h-3.5" />
+                            <span>{t("toolbar.regenerateAll")}</span>
+                        </button>
+                    )}
                     <button
                         onClick={handleDownloadAll}
                         disabled={isDownloading || totalAssets === 0}

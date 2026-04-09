@@ -105,5 +105,44 @@
     "voice-generate": "Voice Generation",
     "voice-design": "Voice Design",
     "lip-sync": "Lip Sync"
+  },
+  "promptTuning": {
+    "title": "Prompt Tuning",
+    "subtitle": "Customize prompt templates for each pipeline step to fine-tune AI output",
+    "loading": "Loading...",
+    "saveStatus": {
+      "idle": "",
+      "saving": "Saving...",
+      "saved": "Saved",
+      "error": "Save failed"
+    },
+    "locale": {
+      "zh": "Chinese Template",
+      "en": "English Template"
+    },
+    "groups": {
+      "storyCreation": "Story Creation",
+      "storyToScript": "Story to Script",
+      "scriptToStoryboard": "Script to Storyboard",
+      "editingHelpers": "Editing Helpers",
+      "shortDrama": "Short Drama"
+    },
+    "card": {
+      "default": "Default",
+      "customized": "Customized",
+      "variableHint": "Available Variables:",
+      "resetToDefault": "Reset to Default",
+      "resetConfirm": "Reset this prompt to system default? Custom content will be lost.",
+      "placeholder": "Edit prompt template...",
+      "missingVars": "Missing required variables: {vars}",
+      "expand": "Expand",
+      "collapse": "Collapse"
+    },
+    "actions": {
+      "expandAll": "Expand All",
+      "collapseAll": "Collapse All",
+      "resetAll": "Reset All to Default",
+      "resetAllConfirm": "Reset all prompts to system defaults?"
+    }
   }
 }

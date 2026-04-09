@@ -7,6 +7,7 @@ export const TASK_STATUS = {
   FAILED: 'failed',
   CANCELED: 'canceled',
   DISMISSED: 'dismissed',
+  PAUSED: 'paused',
 } as const
 
 export type TaskStatus = (typeof TASK_STATUS)[keyof typeof TASK_STATUS]
@@ -17,6 +18,7 @@ export const TASK_EVENT_TYPE = {
   PROGRESS: 'task.progress',
   COMPLETED: 'task.completed',
   FAILED: 'task.failed',
+  PAUSED: 'task.paused',
 } as const
 
 export type TaskEventType = (typeof TASK_EVENT_TYPE)[keyof typeof TASK_EVENT_TYPE]
@@ -33,6 +35,7 @@ export const TASK_LIFECYCLE_EVENT_TYPES = [
   TASK_EVENT_TYPE.PROCESSING,
   TASK_EVENT_TYPE.COMPLETED,
   TASK_EVENT_TYPE.FAILED,
+  TASK_EVENT_TYPE.PAUSED,
 ] as const
 
 export type TaskLifecycleEventType = (typeof TASK_LIFECYCLE_EVENT_TYPES)[number]
@@ -166,4 +169,11 @@ export type CreateTaskInput = {
   priority?: number
   maxAttempts?: number
   billingInfo?: TaskBillingInfo | null
+}
+
+export interface PipelineCheckpoint {
+  completedSteps: string[]
+  stepOutputs: Record<string, unknown>
+  resumeFrom: string
+  pausedAt: string
 }

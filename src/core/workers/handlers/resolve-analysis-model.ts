@@ -7,6 +7,13 @@ type ResolveAnalysisModelInput = {
   projectAnalysisModel?: unknown
 }
 
+type ResolveStoryboardLlmModelInput = {
+  userId: string
+  inputModel?: unknown
+  projectStoryboardLlmModel?: unknown
+  projectAnalysisModel?: unknown
+}
+
 function normalizeModelKey(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const trimmed = value.trim()
@@ -31,4 +38,33 @@ export async function resolveAnalysisModel(input: ResolveAnalysisModelInput): Pr
   if (modelFromUserPreference) return modelFromUserPreference
 
   throw new Error('ANALYSIS_MODEL_NOT_CONFIGURED: 请先在设置页面配置分析模型')
+}
+
+/**
+ * Resolve the LLM model for storyboard generation.
+ * Fallback chain: task override → project storyboardLlmModel → user storyboardLlmModel
+ *   → project analysisModel → user analysisModel.
+ */
+export async function resolveStoryboardLlmModel(input: ResolveStoryboardLlmModelInput): Promise<string> {
+  const fromInput = normalizeModelKey(input.inputModel)
+  if (fromInput) return fromInput
+
+  const fromProjectStoryboard = normalizeModelKey(input.projectStoryboardLlmModel)
+  if (fromProjectStoryboard) return fromProjectStoryboard
+
+  const userPref = await prisma.userPreference.findUnique({
+    where: { userId: input.userId },
+    select: { storyboardLlmModel: true, analysisModel: true },
+  })
+
+  const fromUserStoryboard = normalizeModelKey(userPref?.storyboardLlmModel)
+  if (fromUserStoryboard) return fromUserStoryboard
+
+  const fromProjectAnalysis = normalizeModelKey(input.projectAnalysisModel)
+  if (fromProjectAnalysis) return fromProjectAnalysis
+
+  const fromUserAnalysis = normalizeModelKey(userPref?.analysisModel)
+  if (fromUserAnalysis) return fromUserAnalysis
+
+  throw new Error('STORYBOARD_LLM_NOT_CONFIGURED: 请先在设置页面配置分镜LLM或分析模型')
 }

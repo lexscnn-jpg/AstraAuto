@@ -35,7 +35,7 @@ function looksCancelledMessage(value: string | null): boolean {
   )
 }
 
-export function resolveTaskErrorSummary(payload: unknown, fallbackMessage = 'Task failed'): TaskErrorSummary {
+export function resolveTaskErrorSummary(payload: unknown, fallbackMessage = 'Task failed', locale: string = 'zh'): TaskErrorSummary {
   const source = asObject(payload) || {}
   const sourceError = asObject(source.error) || {}
   const sourceErrorDetails = asObject(sourceError.details)
@@ -85,22 +85,24 @@ export function resolveTaskErrorSummary(payload: unknown, fallbackMessage = 'Tas
 
   const userFriendlyMessage =
     normalized?.code && isKnownErrorCode(normalized.code)
-      ? getUserMessageByCode(normalized.code as UnifiedErrorCode)
+      ? getUserMessageByCode(normalized.code as UnifiedErrorCode, locale)
       : null
 
-  const shouldPreferUserFriendlyMessage =
-    normalized?.code === 'MODEL_NOT_OPEN'
-    || normalized?.code === 'EMPTY_RESPONSE'
+  const specificMessage = message || normalizedMessage
+  const useSpecificMessage =
+    specificMessage &&
+    normalized?.code === 'INTERNAL_ERROR' &&
+    specificMessage !== userFriendlyMessage
 
   return {
     code: normalized?.code || code || null,
-    message: shouldPreferUserFriendlyMessage
-      ? (userFriendlyMessage || message || normalizedMessage || fallbackMessage)
-      : (message || userFriendlyMessage || normalizedMessage || fallbackMessage),
+    message: useSpecificMessage
+      ? specificMessage
+      : (userFriendlyMessage || specificMessage || fallbackMessage),
     cancelled: false,
   }
 }
 
-export function resolveTaskErrorMessage(payload: unknown, fallbackMessage = 'Task failed') {
-  return resolveTaskErrorSummary(payload, fallbackMessage).message
+export function resolveTaskErrorMessage(payload: unknown, fallbackMessage = 'Task failed', locale: string = 'zh') {
+  return resolveTaskErrorSummary(payload, fallbackMessage, locale).message
 }

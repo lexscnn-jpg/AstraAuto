@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useCallback } from 'react'
 import LLMStageStreamCard, { type LLMStageViewItem } from '@/components/llm-console/LLMStageStreamCard'
 import { useTranslations } from 'next-intl'
 
@@ -122,6 +123,23 @@ export default function WorkspaceRunStreamConsoles({
     scriptToStoryboardStream.selectedStep?.id === scriptToStoryboardStream.activeStepId &&
     scriptToStoryboardSelectedStage?.status === 'processing'
 
+  const [confirmingStopS2S, setConfirmingStopS2S] = useState(false)
+  const [confirmingStopS2SB, setConfirmingStopS2SB] = useState(false)
+
+  const handleStopWithConfirm = useCallback((
+    stream: RunStreamState,
+    confirming: boolean,
+    setConfirming: (v: boolean) => void,
+  ) => {
+    if (confirming) {
+      stream.reset()
+      setConfirming(false)
+    } else {
+      setConfirming(true)
+      setTimeout(() => setConfirming(false), 3000)
+    }
+  }, [])
+
   const handleRetryStepById = async (
     stream: RunStreamState,
     stepId: string,
@@ -172,10 +190,15 @@ export default function WorkspaceRunStreamConsoles({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={storyToScriptStream.reset}
-                    className="glass-btn-base glass-btn-secondary rounded-lg px-3 py-1.5 text-xs"
+                    onClick={() => handleStopWithConfirm(storyToScriptStream, confirmingStopS2S, setConfirmingStopS2S)}
+                    className={[
+                      'rounded-lg px-3 py-1.5 text-xs transition-colors',
+                      confirmingStopS2S
+                        ? 'bg-red-600 text-white hover:bg-red-500'
+                        : 'glass-btn-base glass-btn-secondary',
+                    ].join(' ')}
                   >
-                    {t('runConsole.stop')}
+                    {confirmingStopS2S ? t('runConsole.confirmStop') : t('runConsole.stop')}
                   </button>
                   <button
                     type="button"
@@ -224,10 +247,15 @@ export default function WorkspaceRunStreamConsoles({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={scriptToStoryboardStream.reset}
-                    className="glass-btn-base glass-btn-secondary rounded-lg px-3 py-1.5 text-xs"
+                    onClick={() => handleStopWithConfirm(scriptToStoryboardStream, confirmingStopS2SB, setConfirmingStopS2SB)}
+                    className={[
+                      'rounded-lg px-3 py-1.5 text-xs transition-colors',
+                      confirmingStopS2SB
+                        ? 'bg-red-600 text-white hover:bg-red-500'
+                        : 'glass-btn-base glass-btn-secondary',
+                    ].join(' ')}
                   >
-                    {t('runConsole.stop')}
+                    {confirmingStopS2SB ? t('runConsole.confirmStop') : t('runConsole.stop')}
                   </button>
                   <button
                     type="button"

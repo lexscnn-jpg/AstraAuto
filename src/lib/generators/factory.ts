@@ -18,7 +18,8 @@ import {
 } from './image'
 import { GoogleVeoVideoGenerator } from './video/google'
 import { OpenAICompatibleVideoGenerator } from './video'
-import { MinimaxVideoGenerator } from './minimax'
+import { MinimaxImageGenerator, MinimaxVideoGenerator } from './minimax'
+import { ApiyiImageGenerator } from './apiyi'
 import { ViduVideoGenerator } from './vidu'
 import { getProviderKey } from '@/lib/api-config'
 import {
@@ -67,6 +68,10 @@ export function createImageGenerator(provider: string, modelId?: string): ImageG
             return new BailianImageGenerator()
         case 'siliconflow':
             return new SiliconFlowImageGenerator()
+        case 'minimax':
+            return new MinimaxImageGenerator()
+        case 'apiyi':
+            return new ApiyiImageGenerator(actualModelId, provider)
         default:
             throw new Error(`Unknown image generator provider: ${provider}`)
     }
@@ -91,6 +96,7 @@ export function createVideoGenerator(provider: string): VideoGenerator {
         case 'vidu':
             return new ViduVideoGenerator()
         case 'openai-compatible':
+        case 'apiyi':
             return new OpenAICompatibleVideoGenerator(provider)
         case 'bailian':
             return new BailianVideoGenerator()

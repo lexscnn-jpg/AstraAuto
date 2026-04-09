@@ -143,6 +143,18 @@
             "video": "Failed",
             "audio": "Failed",
             "text": "Failed"
-        }
+        },
+        "paused": "Paused"
+    },
+    "taskActions": {
+        "cancel": "Cancel",
+        "confirmCancel": "Confirm cancel?",
+        "cancelling": "Cancelling…",
+        "pause": "Pause",
+        "resume": "Resume"
+    },
+    "globalTasks": {
+        "title": "Background Tasks",
+        "activeTasks": "active tasks"
     }
 }

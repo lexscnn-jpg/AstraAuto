@@ -1,7 +1,7 @@
 import type { Job } from 'bullmq'
 import { executeAiTextStep } from '@/lib/ai-runtime'
 import { withInternalLLMStreamCallbacks } from '@/lib/llm-observe/internal-stream-context'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 import type { TaskJobData } from '@/lib/task/types'
 import { reportTaskProgress } from '@/lib/workers/shared'
 import { assertTaskActive } from '@/lib/workers/utils'
@@ -20,9 +20,10 @@ export async function handleSdComplianceCheckTask(job: Job<TaskJobData>) {
   if (!scriptContent) throw new Error('script_content is required')
   if (!analysisModel) throw new Error('analysisModel is required')
 
-  const prompt = buildPrompt({
+  const prompt = await buildPromptAsync({
     promptId: PROMPT_IDS.SD_COMPLIANCE_CHECK,
     locale: job.data.locale,
+    userId: job.data.userId,
     variables: {
       script_content: scriptContent,
       target_market: targetMarket || '中国大陆',

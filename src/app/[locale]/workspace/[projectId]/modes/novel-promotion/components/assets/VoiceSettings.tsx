@@ -15,11 +15,13 @@ interface VoiceSettingsProps {
     characterId: string
     characterName: string
     customVoiceUrl: string | null | undefined
+    voiceType?: string | null
+    voiceId?: string | null
     projectId: string
     onVoiceChange?: (characterId: string, customVoiceUrl?: string) => void
     onVoiceDesign?: (characterId: string, characterName: string) => void
-    onSelectFromHub?: (characterId: string) => void  // 从资产中心选择音色
-    compact?: boolean  // 紧凑模式（单图卡片用）
+    onSelectFromHub?: (characterId: string) => void
+    compact?: boolean
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
@@ -35,6 +37,8 @@ export default function VoiceSettings({
     characterId,
     characterName,
     customVoiceUrl,
+    voiceType,
+    voiceId: _voiceId,
     projectId,
     onVoiceChange,
     onVoiceDesign,
@@ -42,13 +46,20 @@ export default function VoiceSettings({
     compact = false
 }: VoiceSettingsProps) {
     const t = useTranslations('assets')
-    // 🔥 使用 mutation
     const uploadVoice = useUploadProjectCharacterVoice(projectId)
     const voiceFileInputRef = useRef<HTMLInputElement>(null)
     const audioRef = useRef<HTMLAudioElement | null>(null)
     const [isPreviewingVoice, setIsPreviewingVoice] = useState(false)
 
     const hasCustomVoice = !!customVoiceUrl
+
+    const voiceStatusLabel = (() => {
+        if (!voiceType && !hasCustomVoice) return t('tts.statusUnset')
+        if (voiceType === 'qwen-designed') return t('tts.statusAiDesigned')
+        if (voiceType === 'uploaded' || voiceType === 'custom') return t('tts.statusUploaded')
+        if (hasCustomVoice) return t('tts.statusSet')
+        return t('tts.statusUnset')
+    })()
 
     const confirmUploadVoice = () => {
         return window.confirm(t('tts.uploadQwenHint'))
@@ -122,26 +133,44 @@ export default function VoiceSettings({
 
     return (
         <div className={containerClass}>
-            {/* 折叠标题行 - 点击展开/收起 */}
-            <button
-                type="button"
-                onClick={() => setIsExpanded((v) => !v)}
-                className="w-full flex items-center justify-between cursor-pointer"
-            >
-                <div className="flex items-center gap-2">
-                    <div className={`${iconSize} rounded-full flex items-center justify-center ${hasCustomVoice ? 'bg-[var(--glass-bg-muted)]' : 'bg-[var(--glass-tone-warning-bg)]'}`}>
+            {/* 折叠标题行 */}
+            <div className="w-full flex items-center justify-between">
+                <button
+                    type="button"
+                    onClick={() => setIsExpanded((v) => !v)}
+                    className="flex items-center gap-2 cursor-pointer flex-1 min-w-0"
+                >
+                    <div className={`${iconSize} rounded-full flex items-center justify-center flex-shrink-0 ${hasCustomVoice ? 'bg-[var(--glass-bg-muted)]' : 'bg-[var(--glass-tone-warning-bg)]'}`}>
                         <AppIcon name="mic" className={`${innerIconSize} ${hasCustomVoice ? 'text-[var(--glass-text-secondary)]' : 'text-[var(--glass-tone-warning-fg)]'}`} />
                     </div>
                     <span className={`text-${compact ? 'xs' : 'sm'} font-medium text-[var(--glass-text-secondary)]`}>
                         {t('tts.title')}
                     </span>
-                    <span className={`w-2 h-2 rounded-full ${hasCustomVoice ? 'bg-[var(--glass-tone-success-fg)]' : 'bg-[var(--glass-tone-warning-fg)]'}`} />
-                </div>
-                <AppIcon
-                    name="chevronDown"
-                    className={`w-4 h-4 text-[var(--glass-text-tertiary)] transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
-                />
-            </button>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium truncate max-w-[120px] ${hasCustomVoice
+                        ? 'bg-[var(--glass-tone-success-bg)] text-[var(--glass-tone-success-fg)]'
+                        : 'bg-[var(--glass-tone-warning-bg)] text-[var(--glass-tone-warning-fg)]'
+                    }`}>
+                        {voiceStatusLabel}
+                    </span>
+                    <AppIcon
+                        name="chevronDown"
+                        className={`w-4 h-4 text-[var(--glass-text-tertiary)] transition-transform duration-200 flex-shrink-0 ${isExpanded ? 'rotate-180' : ''}`}
+                    />
+                </button>
+                {hasCustomVoice && (
+                    <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); handlePreviewVoice() }}
+                        className={`flex-shrink-0 ml-2 p-1.5 rounded-full transition-all ${isPreviewingVoice
+                            ? 'bg-[var(--glass-accent-from)] text-white'
+                            : 'bg-[var(--glass-tone-info-bg)] text-[var(--glass-tone-info-fg)] hover:bg-[var(--glass-tone-info-bg)]'
+                        }`}
+                        title={isPreviewingVoice ? t('tts.pause') : t('tts.preview')}
+                    >
+                        <AppIcon name={isPreviewingVoice ? 'pause' : 'play'} className="w-3.5 h-3.5" />
+                    </button>
+                )}
+            </div>
 
             {/* 展开内容 */}
             {isExpanded && (

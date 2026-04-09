@@ -1,5 +1,5 @@
 {
-  "title": "AstraAuto",
+  "title": "星辰自动漫剧",
   "subtitle": "AI影视Studio",
   "enterWorkspace": "进入工作区",
   "loading": "加载中...",
@@ -22,6 +22,6 @@
     }
   },
   "footer": {
-    "copyright": "2026 AstraAuto. All rights reserved."
+    "copyright": "2026 星辰自动漫剧. All rights reserved."
   }
 }

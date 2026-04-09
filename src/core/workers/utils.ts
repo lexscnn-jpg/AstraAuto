@@ -13,8 +13,8 @@ import {
   getUserModelConfig,
   resolveProjectModelCapabilityGenerationOptions,
 } from '@/lib/config-service'
-import { TaskTerminatedError } from '@/lib/task/errors'
-import { isTaskActive, trySetTaskExternalId } from '@/lib/task/service'
+import { TaskTerminatedError, TaskPausedError } from '@/lib/task/errors'
+import { getTaskById, trySetTaskExternalId } from '@/lib/task/service'
 import { type TaskJobData } from '@/lib/task/types'
 import { reportTaskProgress } from './shared'
 import { prisma } from '@/lib/prisma'
@@ -66,9 +66,11 @@ export async function sleep(ms: number) {
 }
 
 export async function assertTaskActive(job: Job<TaskJobData>, stage: string) {
-  const active = await isTaskActive(job.data.taskId)
-  if (active) return
-  throw new TaskTerminatedError(job.data.taskId, `Task terminated during ${stage}`)
+  const task = await getTaskById(job.data.taskId)
+  if (!task) throw new TaskTerminatedError(job.data.taskId, `Task not found during ${stage}`)
+  if (task.status === 'paused') throw new TaskPausedError(job.data.taskId, `Task paused during ${stage}`)
+  const active = task.status === 'queued' || task.status === 'processing'
+  if (!active) throw new TaskTerminatedError(job.data.taskId, `Task terminated during ${stage}`)
 }
 
 function normalizeExternalId(result: {

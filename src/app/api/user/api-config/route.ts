@@ -47,6 +47,7 @@ type GatewayRouteType = 'official' | 'openai-compat'
 type LlmProtocolType = 'responses' | 'chat-completions'
 type DefaultModelField =
   | 'analysisModel'
+  | 'storyboardLlmModel'
   | 'characterModel'
   | 'locationModel'
   | 'storyboardModel'
@@ -117,6 +118,7 @@ type PricingDisplayMap = Record<string, PricingDisplayItem>
 
 interface DefaultModelsPayload {
   analysisModel?: string
+  storyboardLlmModel?: string
   characterModel?: string
   locationModel?: string
   storyboardModel?: string
@@ -144,6 +146,7 @@ interface ApiConfigPutBody {
 
 const DEFAULT_MODEL_FIELDS: DefaultModelField[] = [
   'analysisModel',
+  'storyboardLlmModel',
   'characterModel',
   'locationModel',
   'storyboardModel',
@@ -171,6 +174,7 @@ const BILLABLE_MODEL_TYPE_TO_PRICING_API_TYPE: Readonly<Record<UnifiedModelType,
 }
 const DEFAULT_FIELD_TO_PRICING_API_TYPE: Readonly<Record<DefaultModelField, 'text' | 'image' | 'video' | 'voice' | 'lip-sync' | null>> = {
   analysisModel: 'text',
+  storyboardLlmModel: 'text',
   characterModel: 'image',
   locationModel: 'image',
   storyboardModel: 'image',
@@ -476,43 +480,27 @@ function resolveProviderGatewayRoute(
   rawGatewayRoute: unknown,
 ): GatewayRouteType {
   const providerKey = getProviderKey(providerId)
-  const isOpenAICompatibleProvider = providerKey === 'openai-compatible'
-  const isGeminiCompatibleProvider = providerKey === 'gemini-compatible'
 
-  if (rawGatewayRoute !== undefined && !isGatewayRoute(rawGatewayRoute)) {
+  // Providers with a forced gateway route — resolve immediately,
+  // ignoring any stale/invalid stored value (e.g. from a prior custom-provider save).
+  if (providerKey === 'openai-compatible' || providerKey === 'apiyi') {
+    return 'openai-compat'
+  }
+  if (providerKey === 'gemini-compatible') {
+    return 'official'
+  }
+  if (OFFICIAL_ONLY_PROVIDER_KEYS.has(providerKey)) {
+    return 'official'
+  }
+
+  const effectiveGatewayRoute = (rawGatewayRoute === null || rawGatewayRoute === '') ? undefined : rawGatewayRoute
+  if (effectiveGatewayRoute !== undefined && !isGatewayRoute(effectiveGatewayRoute)) {
     throw new ApiError('INVALID_PARAMS', {
       code: 'PROVIDER_GATEWAY_ROUTE_INVALID',
     })
   }
 
-  if (isOpenAICompatibleProvider) {
-    if (rawGatewayRoute === 'official') {
-      throw new ApiError('INVALID_PARAMS', {
-        code: 'PROVIDER_GATEWAY_ROUTE_INVALID',
-      })
-    }
-    return 'openai-compat'
-  }
-
-  if (isGeminiCompatibleProvider) {
-    if (rawGatewayRoute === 'openai-compat') {
-      throw new ApiError('INVALID_PARAMS', {
-        code: 'PROVIDER_GATEWAY_ROUTE_INVALID',
-      })
-    }
-    return 'official'
-  }
-
-  if (OFFICIAL_ONLY_PROVIDER_KEYS.has(providerKey)) {
-    if (rawGatewayRoute === 'openai-compat') {
-      throw new ApiError('INVALID_PARAMS', {
-        code: 'PROVIDER_GATEWAY_ROUTE_INVALID',
-      })
-    }
-    return 'official'
-  }
-
-  return rawGatewayRoute === 'openai-compat' ? 'openai-compat' : 'official'
+  return effectiveGatewayRoute === 'openai-compat' ? 'openai-compat' : 'official'
 }
 
 function resolveProviderByIdOrKey(providers: StoredProvider[], providerId: string): StoredProvider | null {
@@ -1672,6 +1660,7 @@ export const GET = apiHandler(async () => {
       customModels: true,
       customProviders: true,
       analysisModel: true,
+      storyboardLlmModel: true,
       characterModel: true,
       locationModel: true,
       storyboardModel: true,
@@ -1740,6 +1729,7 @@ export const GET = apiHandler(async () => {
 
   const rawDefaults: DefaultModelsPayload = {
     analysisModel: pref?.analysisModel || '',
+    storyboardLlmModel: pref?.storyboardLlmModel || '',
     characterModel: pref?.characterModel || '',
     locationModel: pref?.locationModel || '',
     storyboardModel: pref?.storyboardModel || '',
@@ -1860,6 +1850,9 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     }
     if (normalizedDefaults.analysisModel !== undefined) {
       updateData.analysisModel = normalizedDefaults.analysisModel || null
+    }
+    if (normalizedDefaults.storyboardLlmModel !== undefined) {
+      updateData.storyboardLlmModel = normalizedDefaults.storyboardLlmModel || null
     }
     if (normalizedDefaults.characterModel !== undefined) {
       updateData.characterModel = normalizedDefaults.characterModel || null

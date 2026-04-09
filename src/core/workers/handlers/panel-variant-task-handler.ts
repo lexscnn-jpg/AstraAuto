@@ -23,7 +23,7 @@ import {
   pickFirstString,
   resolveNovelData,
 } from './image-task-handler-shared'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 
 // ── 构建变体提示词 ──────────────────────────────────────
 interface VariantPromptParams {
@@ -44,10 +44,11 @@ interface VariantPromptParams {
   style: string
 }
 
-function buildVariantPrompt(params: VariantPromptParams): string {
-  return buildPrompt({
+async function buildVariantPrompt(params: VariantPromptParams & { userId: string }): Promise<string> {
+  return await buildPromptAsync({
     promptId: PROMPT_IDS.NP_AGENT_SHOT_VARIANT_GENERATE,
     locale: params.locale,
+    userId: params.userId,
     variables: {
       original_description: params.originalDescription,
       original_shot_type: params.originalShotType,
@@ -242,8 +243,9 @@ export async function handlePanelVariantTask(job: Job<TaskJobData>) {
     : (job.data.locale === 'en' ? 'Character reference images disabled' : '未使用角色参考图')
   const locationName = newPanel.location || sourcePanel.location || ''
 
-  const prompt = buildVariantPrompt({
+  const prompt = await buildVariantPrompt({
     locale: job.data.locale,
+    userId: job.data.userId,
     originalDescription: sourcePanel.description || '',
     originalShotType: sourcePanel.shotType || '',
     originalCameraMove: sourcePanel.cameraMove || '',

@@ -105,5 +105,44 @@
         "voice-generate": "配音生成",
         "voice-design": "声音设计",
         "lip-sync": "口型同步"
+    },
+    "promptTuning": {
+        "title": "提示词微调",
+        "subtitle": "自定义管线各步骤的 Prompt 模板，微调 AI 生成效果",
+        "loading": "加载中...",
+        "saveStatus": {
+            "idle": "",
+            "saving": "保存中...",
+            "saved": "已保存",
+            "error": "保存失败"
+        },
+        "locale": {
+            "zh": "中文模板",
+            "en": "英文模板"
+        },
+        "groups": {
+            "storyCreation": "创作起步（Story Creation）",
+            "storyToScript": "故事转剧本（Story to Script）",
+            "scriptToStoryboard": "剧本转分镜（Script to Storyboard）",
+            "editingHelpers": "辅助编辑（Editing Helpers）",
+            "shortDrama": "微短剧（Short Drama）"
+        },
+        "card": {
+            "default": "默认",
+            "customized": "已自定义",
+            "variableHint": "可用变量（Variables）：",
+            "resetToDefault": "恢复默认",
+            "resetConfirm": "确定恢复为系统默认模板？自定义内容将丢失。",
+            "placeholder": "编辑提示词模板...",
+            "missingVars": "缺少必要变量：{vars}",
+            "expand": "展开编辑",
+            "collapse": "收起"
+        },
+        "actions": {
+            "expandAll": "全部展开",
+            "collapseAll": "全部收起",
+            "resetAll": "全部恢复默认",
+            "resetAllConfirm": "确定将所有提示词恢复为系统默认？"
+        }
     }
 }

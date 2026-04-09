@@ -82,6 +82,7 @@ export default function NovelInputStage({
   const [aiWriteOutline, setAiWriteOutline] = useState('')
   const aiWriteElapsedRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const lastAiWritePromptRef = useRef<string>('')
+  const aiWriteCancelledRef = useRef(false)
 
   // 当父组件的 novelText 变化（非本地编辑触发）时，同步到本地 state
   useEffect(() => {
@@ -134,6 +135,7 @@ export default function NovelInputStage({
 
   const runGenerateOutline = useCallback(async (prompt: string) => {
     if (aiWritePhase === 'loading') return
+    aiWriteCancelledRef.current = false
     lastAiWritePromptRef.current = prompt
     setAiWritePhase('loading')
     setAiWriteError(null)
@@ -145,12 +147,14 @@ export default function NovelInputStage({
         prompt,
         mode: 'outline',
         onTaskUpdate: (update) => {
-          setAiWriteProgress(update.progress)
+          if (!aiWriteCancelledRef.current) setAiWriteProgress(update.progress)
         },
       })
+      if (aiWriteCancelledRef.current) return
       setAiWriteOutline(result.expandedText)
       setAiWritePhase('outline')
     } catch (error) {
+      if (aiWriteCancelledRef.current) return
       const message = error instanceof Error ? error.message : 'Failed'
       setAiWriteError(message)
       setAiWritePhase('error')
@@ -290,8 +294,11 @@ export default function NovelInputStage({
         open={aiWriteOpen}
         phase={aiWritePhase}
         onClose={() => {
+          aiWriteCancelledRef.current = true
+          stopAiWriteTimer()
           setAiWriteOpen(false)
           setAiWritePhase('input')
+          setAiWriteProgress(null)
           setAiWriteError(null)
           setAiWriteOutline('')
         }}

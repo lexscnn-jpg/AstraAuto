@@ -82,11 +82,13 @@ export function useGenerateProjectLocationImage(projectId: string) {
             imageIndex,
             artStyle,
             count,
+            kind,
         }: {
             locationId: string
             imageIndex?: number
             artStyle?: string
             count?: number
+            kind?: 'location' | 'prop'
         }) => {
             return await requestJsonWithError(`/api/assets/${locationId}/generate`, {
                 method: 'POST',
@@ -97,6 +99,7 @@ export function useGenerateProjectLocationImage(projectId: string) {
                     imageIndex,
                     artStyle,
                     count,
+                    kind,
                 }))
             }, 'Failed to generate image')
         },
@@ -125,10 +128,11 @@ export function buildProjectLocationGenerateImageBody(input: {
     imageIndex?: number
     artStyle?: string
     count?: number
+    kind?: 'location' | 'prop'
 }) {
     return {
         scope: 'project' as const,
-        kind: 'location' as const,
+        kind: (input.kind || 'location') as 'location' | 'prop',
         projectId: input.projectId,
         imageIndex: input.imageIndex,
         artStyle: input.artStyle,

@@ -1,4 +1,4 @@
-export type ClipMatchLevel = 'L1' | 'L2' | 'L3'
+export type ClipMatchLevel = 'L1' | 'L2' | 'L3' | 'L4' | 'L5'
 export type TextMatchLevel = ClipMatchLevel
 
 export type TextMarkerMatch = {
@@ -391,6 +391,126 @@ function tryApproximateNormalizedMarkerMatch(
   }
 }
 
+const TOKENIZE_SPLIT_RE = /[。！？；，、]/
+
+function splitIntoTokens(text: string): string[] {
+  return text.split(TOKENIZE_SPLIT_RE)
+    .map((t) => t.trim())
+    .filter(Boolean)
+}
+
+function tryTokenizedPartialMatch(
+  source: string,
+  searchText: string,
+  fromIndex: number,
+): { startIndex: number; endIndex: number; confidence: number } | null {
+  const tokens = splitIntoTokens(searchText)
+  if (tokens.length === 0) return null
+
+  const n = 3
+  const selected = tokens.length <= n * 2
+    ? tokens
+    : [...tokens.slice(0, n), ...tokens.slice(-n)]
+
+  const threshold = Math.ceil(selected.length * 0.6)
+  const maxGap = 300
+
+  let cursor = Math.max(0, fromIndex)
+  let bestMatch: { startIndex: number; endIndex: number; matchCount: number } | null = null
+
+  while (cursor < source.length) {
+    const firstIdx = source.indexOf(selected[0], cursor)
+    if (firstIdx === -1) break
+
+    let matchCount = 1
+    let lastEnd = firstIdx + selected[0].length
+
+    for (let i = 1; i < selected.length; i++) {
+      const tokenIdx = source.indexOf(selected[i], lastEnd)
+      if (tokenIdx !== -1 && tokenIdx - lastEnd <= maxGap) {
+        matchCount++
+        lastEnd = tokenIdx + selected[i].length
+      }
+    }
+
+    if (matchCount >= threshold && (!bestMatch || matchCount > bestMatch.matchCount)) {
+      bestMatch = { startIndex: firstIdx, endIndex: lastEnd, matchCount }
+    }
+
+    cursor = firstIdx + 1
+  }
+
+  if (!bestMatch) return null
+  return {
+    startIndex: bestMatch.startIndex,
+    endIndex: bestMatch.endIndex,
+    confidence: bestMatch.matchCount / selected.length,
+  }
+}
+
+function tryNgramCoverageMatch(
+  source: string,
+  searchText: string,
+  fromIndex: number,
+): { startIndex: number; endIndex: number; confidence: number } | null {
+  const normalized = searchText.replace(/\s+/g, '')
+  if (normalized.length < 6) return null
+
+  const NGRAM_SIZE = 4
+  const ngrams: string[] = []
+  for (let i = 0; i <= normalized.length - NGRAM_SIZE; i++) {
+    ngrams.push(normalized.slice(i, i + NGRAM_SIZE))
+  }
+  if (ngrams.length === 0) return null
+
+  const MAX_SAMPLE = 40
+  const sampled = ngrams.length <= MAX_SAMPLE
+    ? ngrams
+    : Array.from({ length: MAX_SAMPLE }, (_, i) =>
+        ngrams[Math.floor(i * ngrams.length / MAX_SAMPLE)]
+      )
+
+  const hits: number[] = []
+  const cursor = Math.max(0, fromIndex)
+  for (const ng of sampled) {
+    let pos = source.indexOf(ng, cursor)
+    while (pos !== -1 && hits.length < 2000) {
+      hits.push(pos)
+      pos = source.indexOf(ng, pos + 1)
+    }
+  }
+
+  if (hits.length === 0) return null
+  hits.sort((a, b) => a - b)
+
+  const windowSize = Math.max(200, normalized.length * 4)
+  let bestStart = hits[0]
+  let bestEnd = hits[0] + windowSize
+  let bestCount = 0
+
+  let windowStart = 0
+  for (let windowEnd = 0; windowEnd < hits.length; windowEnd++) {
+    while (hits[windowEnd] - hits[windowStart] > windowSize) {
+      windowStart++
+    }
+    const count = windowEnd - windowStart + 1
+    if (count > bestCount) {
+      bestCount = count
+      bestStart = hits[windowStart]
+      bestEnd = Math.min(source.length, hits[windowEnd] + NGRAM_SIZE)
+    }
+  }
+
+  const coverage = bestCount / sampled.length
+  if (coverage < 0.25) return null
+
+  return {
+    startIndex: bestStart,
+    endIndex: bestEnd,
+    confidence: Math.min(0.75, coverage),
+  }
+}
+
 export function createTextMarkerMatcher(content: string): TextMarkerMatcher {
   const normalized = buildNormalizedContent(content)
 
@@ -410,6 +530,26 @@ export function createTextMarkerMatcher(content: string): TextMarkerMatcher {
 
       const l3 = tryApproximateNormalizedMarkerMatch(normalized, normalizedMarker, fromIndex)
       if (l3) return l3
+
+      const l4 = tryTokenizedPartialMatch(content, marker, fromIndex)
+      if (l4) {
+        return {
+          startIndex: l4.startIndex,
+          endIndex: l4.endIndex,
+          level: 'L4',
+          confidence: l4.confidence,
+        }
+      }
+
+      const l5 = tryNgramCoverageMatch(content, marker, fromIndex)
+      if (l5) {
+        return {
+          startIndex: l5.startIndex,
+          endIndex: l5.endIndex,
+          level: 'L5',
+          confidence: l5.confidence,
+        }
+      }
 
       return null
     },
@@ -437,6 +577,41 @@ export function createClipContentMatcher(content: string): ClipContentMatcher {
 
       const l3 = tryApproximateNormalizedMatch(normalized, normalizedStart, normalizedEnd, fromIndex)
       if (l3) return l3
+
+      const l4Start = tryTokenizedPartialMatch(content, start, fromIndex)
+      if (l4Start) {
+        const l4End = tryTokenizedPartialMatch(content, end, l4Start.endIndex)
+        if (l4End) {
+          return {
+            startIndex: l4Start.startIndex,
+            endIndex: l4End.endIndex,
+            level: 'L4',
+            confidence: Math.min(l4Start.confidence, l4End.confidence),
+          }
+        }
+      }
+
+      const l5Start = tryNgramCoverageMatch(content, start, fromIndex)
+      if (l5Start) {
+        const l5End = tryNgramCoverageMatch(content, end, l5Start.endIndex)
+        if (l5End) {
+          return {
+            startIndex: l5Start.startIndex,
+            endIndex: l5End.endIndex,
+            level: 'L5',
+            confidence: Math.min(l5Start.confidence, l5End.confidence),
+          }
+        }
+        const l5EndRelaxed = tryNgramCoverageMatch(content, end, l5Start.startIndex + 1)
+        if (l5EndRelaxed && l5EndRelaxed.endIndex > l5Start.startIndex) {
+          return {
+            startIndex: l5Start.startIndex,
+            endIndex: l5EndRelaxed.endIndex,
+            level: 'L5',
+            confidence: Math.min(l5Start.confidence, l5EndRelaxed.confidence) * 0.9,
+          }
+        }
+      }
 
       return null
     },

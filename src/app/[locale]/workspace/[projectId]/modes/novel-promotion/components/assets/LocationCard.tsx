@@ -10,6 +10,8 @@ import { useState, useRef } from 'react'
 import { Location } from '@/types/project'
 import { shouldShowError } from '@/lib/error-utils'
 import { useUploadProjectLocationImage } from '@/lib/query/mutations'
+import { useCancelTask } from '@/lib/query/mutations/task-mutations'
+import { useActiveTasks } from '@/lib/query/hooks/useTaskStatus'
 import { resolveTaskPresentationState } from '@/lib/task/presentation'
 import TaskStatusInline from '@/components/task/TaskStatusInline'
 import ImageGenerationInlineCountButton from '@/components/image-generation/ImageGenerationInlineCountButton'
@@ -58,8 +60,16 @@ export default function LocationCard({
   projectId,
   onConfirmSelection
 }: LocationCardProps) {
-  // 🔥 使用 mutation
   const uploadImage = useUploadProjectLocationImage(projectId)
+  const cancelTask = useCancelTask(projectId)
+  const locationTaskRunning = (location.images || []).some((image) => !!image.imageTaskRunning)
+  const activeImageTasks = useActiveTasks({
+    projectId,
+    targetType: 'LocationImage',
+    targetId: location.id,
+    enabled: locationTaskRunning,
+  })
+  const activeTaskId = activeImageTasks.data?.[0]?.id ?? null
   const t = useTranslations('assets')
   const assetKey = assetType === 'prop' ? 'prop' : 'location'
   const { count: generationCount, setCount: setGenerationCount } = useImageGenerationCount('location')
@@ -130,7 +140,6 @@ export default function LocationCard({
     key.startsWith(`location-${location.id}`)
   )
 
-  const locationTaskRunning = (location.images || []).some((image) => !!image.imageTaskRunning)
   const locationTaskPresentation = locationTaskRunning
     ? resolveTaskPresentationState({
       phase: 'processing',
@@ -389,6 +398,8 @@ export default function LocationCard({
           imageErrorMessage={firstImage?.lastError?.message || firstImage?.imageErrorMessage}
           onImageClick={onImageClick}
           overlayActions={singleOverlayActions}
+          onCancel={activeTaskId ? () => cancelTask.mutate(activeTaskId) : undefined}
+          cancelPending={cancelTask.isPending}
         />
       </div>
 

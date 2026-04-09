@@ -27,13 +27,43 @@ export async function resolveAnalysisModel(projectId: string, userId: string): P
   ])
   if (!novelData) throw new Error('Novel promotion project not found')
 
-  // 优先读项目配置，fallback 到用户全局设置
   const analysisModel =
     normalizeModelKey(novelData.analysisModel) ??
     normalizeModelKey(userPreference?.analysisModel)
   if (!analysisModel) throw new Error('请先在项目设置中配置分析模型')
 
   return { id: novelData.id, analysisModel }
+}
+
+/**
+ * Resolve the storyboard-specific LLM for shot-ai handlers.
+ * Fallback: project storyboardLlmModel → user storyboardLlmModel
+ *   → project analysisModel → user analysisModel.
+ */
+export async function resolveStoryboardLlmModel(projectId: string, userId: string): Promise<{
+  id: string
+  analysisModel: string
+}> {
+  const [novelData, userPreference] = await Promise.all([
+    prisma.novelPromotionProject.findUnique({
+      where: { projectId },
+      select: { id: true, storyboardLlmModel: true, analysisModel: true },
+    }),
+    prisma.userPreference.findUnique({
+      where: { userId },
+      select: { storyboardLlmModel: true, analysisModel: true },
+    }),
+  ])
+  if (!novelData) throw new Error('Novel promotion project not found')
+
+  const model =
+    normalizeModelKey(novelData.storyboardLlmModel) ??
+    normalizeModelKey(userPreference?.storyboardLlmModel) ??
+    normalizeModelKey(novelData.analysisModel) ??
+    normalizeModelKey(userPreference?.analysisModel)
+  if (!model) throw new Error('请先在设置页面配置分镜LLM或分析模型')
+
+  return { id: novelData.id, analysisModel: model }
 }
 
 export async function requireProjectLocation(locationId: string, projectInternalId: string) {

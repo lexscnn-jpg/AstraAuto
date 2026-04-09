@@ -1,7 +1,7 @@
 import type { Job } from 'bullmq'
 import { executeAiTextStep } from '@/lib/ai-runtime'
 import { withInternalLLMStreamCallbacks } from '@/lib/llm-observe/internal-stream-context'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 import type { TaskJobData } from '@/lib/task/types'
 import { reportTaskProgress } from '@/lib/workers/shared'
 import { assertTaskActive } from '@/lib/workers/utils'
@@ -20,9 +20,10 @@ export async function handleSdCharacterDevTask(job: Job<TaskJobData>) {
   if (!storyOutline) throw new Error('story_outline is required')
   if (!analysisModel) throw new Error('analysisModel is required')
 
-  const prompt = buildPrompt({
+  const prompt = await buildPromptAsync({
     promptId: PROMPT_IDS.SD_CHARACTER_DEV,
     locale: job.data.locale,
+    userId: job.data.userId,
     variables: {
       story_outline: storyOutline,
       genre: genre || '通用',

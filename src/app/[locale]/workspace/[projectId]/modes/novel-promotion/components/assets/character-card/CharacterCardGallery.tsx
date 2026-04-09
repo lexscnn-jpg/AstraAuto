@@ -21,6 +21,8 @@ type CharacterCardGalleryProps =
     displayTaskPresentation: TaskPresentationState | null
     onImageClick: (imageUrl: string) => void
     onSelectImage?: (characterId: string, appearanceId: string, imageIndex: number | null) => void
+    onCancel?: () => void
+    cancelPending?: boolean
   }
   | {
     mode: 'single'
@@ -35,6 +37,8 @@ type CharacterCardGalleryProps =
     appearanceErrorMessage?: string | null
     onImageClick: (imageUrl: string) => void
     overlayActions: ReactNode
+    onCancel?: () => void
+    cancelPending?: boolean
   }
 
 export default function CharacterCardGallery(props: CharacterCardGalleryProps) {
@@ -63,7 +67,11 @@ export default function CharacterCardGallery(props: CharacterCardGalleryProps) {
                 />
 
                 {isThisTaskRunning && (
-                  <TaskStatusOverlay state={props.displayTaskPresentation} />
+                  <TaskStatusOverlay
+                    state={props.displayTaskPresentation}
+                    onCancel={props.onCancel}
+                    cancelPending={props.cancelPending}
+                  />
                 )}
 
                 <div
@@ -136,7 +144,11 @@ export default function CharacterCardGallery(props: CharacterCardGalleryProps) {
         </div>
       )}
       {props.isAppearanceTaskRunning && (
-        <TaskStatusOverlay state={props.displayTaskPresentation} />
+        <TaskStatusOverlay
+          state={props.displayTaskPresentation}
+          onCancel={props.onCancel}
+          cancelPending={props.cancelPending}
+        />
       )}
       {!props.isAppearanceTaskRunning && (
         <div className="absolute top-2 left-2 flex gap-1">

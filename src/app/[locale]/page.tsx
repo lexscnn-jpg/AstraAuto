@@ -1,16 +1,17 @@
 'use client'
 
 import { useEffect } from 'react'
-import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useSession } from 'next-auth/react'
 import { useRouter } from '@/i18n/navigation'
 import Navbar from '@/components/Navbar'
 import { Link } from '@/i18n/navigation'
 import { buildAuthenticatedHomeTarget } from '@/lib/home/default-route'
+import AstraAutoLogo from '@/shared/components/ui/AstraAutoLogo'
 
 export default function Home() {
   const t = useTranslations('landing')
+  const tc = useTranslations('common')
   const { data: session, status } = useSession()
   const router = useRouter()
 
@@ -26,12 +27,9 @@ export default function Home() {
     return (
       <div className="glass-page min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <Image
-            src="/logo-small.png?v=1"
-            alt="AstraAuto"
-            width={80}
-            height={80}
-            className="animate-pulse"
+          <AstraAutoLogo
+            size={48}
+            className="text-[var(--glass-text-primary)] animate-pulse"
           />
         </div>
       </div>

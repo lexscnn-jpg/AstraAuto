@@ -87,11 +87,10 @@ export default function AiWriteModal({
   }, [phase])
 
   const handleClose = useCallback(() => {
-    if (phase === 'loading') return
     setPromptText('')
     setEditedOutline('')
     onClose()
-  }, [phase, onClose])
+  }, [onClose])
 
   const handleSubmitPrompt = useCallback(() => {
     if (!promptText.trim() || phase === 'loading') return
@@ -144,7 +143,6 @@ export default function AiWriteModal({
             <button
               onClick={handleClose}
               className="glass-icon-btn-sm"
-              disabled={isLoading}
             >
               <AppIcon name="close" className="w-4 h-4" />
             </button>
@@ -293,8 +291,7 @@ export default function AiWriteModal({
               <>
                 <button
                   onClick={handleClose}
-                  disabled={isLoading}
-                  className="flex-1 py-2.5 text-sm text-[var(--glass-text-tertiary)] hover:text-[var(--glass-text-secondary)] transition-colors rounded-xl disabled:opacity-30"
+                  className="flex-1 py-2.5 text-sm text-[var(--glass-text-tertiary)] hover:text-[var(--glass-text-secondary)] transition-colors rounded-xl"
                 >
                   {t('cancel')}
                 </button>

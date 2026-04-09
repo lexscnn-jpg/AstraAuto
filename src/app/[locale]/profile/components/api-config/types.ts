@@ -181,6 +181,20 @@ export const PRESET_MODELS: PresetModel[] = [
     // MiniMax 音乐模型 (Token Plan 极速版: Music-2.5)
     { modelId: 'music-2.5', name: 'MiniMax Music 2.5', type: 'music', provider: 'minimax' },
 
+    // API易 LLM
+    { modelId: 'gemini-3.1-pro-preview', name: 'Gemini 3.1 Pro', type: 'llm', provider: 'apiyi' },
+    { modelId: 'claude-opus-4-6', name: 'Claude 4.6 Opus', type: 'llm', provider: 'apiyi' },
+    { modelId: 'claude-sonnet-4.5', name: 'Claude Sonnet 4.5', type: 'llm', provider: 'apiyi' },
+    { modelId: 'gpt-4o', name: 'GPT-4o', type: 'llm', provider: 'apiyi' },
+    // API易 Image
+    { modelId: 'gemini-3-pro-image-preview', name: 'Nano Banana Pro', type: 'image', provider: 'apiyi' },
+    { modelId: 'gemini-3.1-flash-image-preview', name: 'Nano Banana 2', type: 'image', provider: 'apiyi' },
+    // API易 Video (Sora 2 variants — API always sends model=sora-2; size+seconds select the variant)
+    { modelId: 'sora-2', name: 'Sora 2 竖屏 10s', type: 'video', provider: 'apiyi' },
+    { modelId: 'sora_video2-landscape', name: 'Sora 2 横屏 10s', type: 'video', provider: 'apiyi' },
+    { modelId: 'sora_video2-15s', name: 'Sora 2 竖屏 15s', type: 'video', provider: 'apiyi' },
+    { modelId: 'sora_video2-landscape-15s', name: 'Sora 2 横屏 15s', type: 'video', provider: 'apiyi' },
+
     // Vidu 视频模型
     { modelId: 'viduq3-pro', name: 'Vidu Q3 Pro', type: 'video', provider: 'vidu' },
     { modelId: 'viduq2-pro-fast', name: 'Vidu Q2 Pro Fast', type: 'video', provider: 'vidu' },
@@ -210,6 +224,7 @@ export const PRESET_PROVIDERS: Omit<Provider, 'apiKey' | 'hasApiKey'>[] = [
     { id: 'minimax', name: 'MiniMax Hailuo', baseUrl: 'https://api.minimaxi.com/v1' },
     { id: 'vidu', name: 'Vidu' },
     { id: 'fal', name: 'FAL' },
+    { id: 'apiyi', name: 'API易', baseUrl: 'https://api.apiyi.com/v1' },
 ]
 
 const ZH_PROVIDER_NAME_MAP: Record<string, string> = {
@@ -218,6 +233,7 @@ const ZH_PROVIDER_NAME_MAP: Record<string, string> = {
     vidu: '生数科技 Vidu',
     bailian: '阿里云百炼',
     siliconflow: '硅基流动',
+    apiyi: 'API易',
 }
 
 function isZhLocale(locale?: string): boolean {
@@ -378,6 +394,15 @@ export const PROVIDER_TUTORIALS: ProviderTutorial[] = [
         steps: [
             {
                 text: 'openai_compatible_step1'
+            }
+        ]
+    },
+    {
+        providerId: 'apiyi',
+        steps: [
+            {
+                text: 'apiyi_step1',
+                url: 'https://www.apiyi.com/token'
             }
         ]
     },

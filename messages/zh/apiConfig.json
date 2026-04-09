@@ -50,6 +50,7 @@
   "selectDefault": "请选择",
   "defaultModelDesc": {
     "analysisModel": "负责剧本解析、分镜构建等全流程文本分析能力。",
+    "storyboardLlmModel": "分镜生成、镜头提示词专用 LLM，未设置时使用文本分析模型。",
     "videoModel": "负责将图像与指令合成为最终视频片段。",
     "characterModel": "根据剧本描述生成角色形象与外观参考图",
     "locationModel": "根据剧本描述生成场景环境与空间参考图",
@@ -68,6 +69,7 @@
     "followUnified": "跟随全局配置",
     "extensions": "扩展功能",
     "coreTextTitle": "文本分析模型",
+    "coreStoryboardLlmTitle": "分镜 LLM",
     "coreVideoTitle": "视频生成模型",
     "pipelineCharacter": "角色生成",
     "pipelineLocation": "场景生成",
@@ -111,6 +113,7 @@
   "apiType": "API 类型",
   "apiTypeGeminiCompatible": "Gemini 兼容",
   "apiTypeOpenAICompatible": "OpenAI 兼容",
+  "apiTypeApiyi": "API易（聚合平台）",
   "apiTypeGeminiHint": "使用 Google SDK",
   "otherProviders": "其他配置",
   "audioCategory": "音频",
@@ -178,6 +181,7 @@
       "vidu_step1": "进入生数科技 Vidu 平台，点击「新建 API Key」",
       "openai_compatible_step1": "填写任意 OpenAI 协议兼容服务的 Base URL 与 API Key",
       "gemini_compatible_step1": "填写任意 Gemini 协议兼容服务的 Base URL 与 API Key",
+      "apiyi_step1": "进入 API易 平台，获取 API Key（支持 Gemini / Claude / GPT / Sora 等模型）",
       "bailian_step1": "进入阿里云百炼平台，获取 API Key",
       "siliconflow_step1": "进入硅基流动控制台，创建 API Key"
     }
@@ -200,5 +204,16 @@
   "assistantCompletedTitle": "模型模板已保存",
   "assistantCompletedMessage": "模型 {model} 已自动加入当前服务商。\n请点击关闭结束本次对话。",
   "you": "你",
-  "thinking": "思考中..."
+  "thinking": "思考中...",
+  "functionalTest": {
+    "button": "测试",
+    "testing": "测试中...",
+    "success": "测试通过",
+    "successWithTime": "成功 ({time})",
+    "failed": "测试失败",
+    "asyncSubmitted": "异步任务已提交",
+    "noModel": "请先选择模型",
+    "imagePreview": "预览图片",
+    "tooltip": "发送一条真实请求来验证模型是否可用"
+  }
 }

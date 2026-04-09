@@ -2,7 +2,7 @@ import path from 'node:path'
 import { createScopedLogger } from '@/lib/logging/core'
 import { resolveStorageKeyFromMediaValue } from '@/lib/media/service'
 
-type StorageHelpers = Pick<typeof import('@/lib/storage'), 'getSignedUrl' | 'toFetchableUrl'>
+type StorageHelpers = Pick<typeof import('@/lib/storage'), 'getSignedUrl' | 'toFetchableUrl' | 'getObjectBuffer' | 'extractStorageKey'>
 
 type InputIssueReason =
   | 'next_image_unwrapped'
@@ -90,6 +90,8 @@ async function getStorageHelpers(): Promise<StorageHelpers> {
     storageHelpersPromise = import('@/lib/storage').then((mod) => ({
       getSignedUrl: mod.getSignedUrl,
       toFetchableUrl: mod.toFetchableUrl,
+      getObjectBuffer: mod.getObjectBuffer,
+      extractStorageKey: mod.extractStorageKey,
     }))
   }
   return await storageHelpersPromise
@@ -386,37 +388,144 @@ export async function normalizeToOriginalMediaUrl(input: string): Promise<string
   })
 }
 
+function tryExtractKeyFromApiRoute(input: string): string | null {
+  if (input.startsWith('/api/files/')) {
+    try {
+      return decodeURIComponent(input.slice('/api/files/'.length))
+    } catch { return null }
+  }
+
+  const signPrefix = '/api/storage/sign'
+  if (input.startsWith(signPrefix)) {
+    try {
+      const fakeBase = new URL(input, 'http://localhost')
+      const key = fakeBase.searchParams.get('key')
+      return key ? decodeURIComponent(key) : null
+    } catch { return null }
+  }
+
+  return null
+}
+
+async function tryReadFromStorageDirect(input: string): Promise<string | null> {
+  const normalizedInput = normalizeInput(input)
+
+  let storageKey: string | null = null
+  let resolvedVia = ''
+
+  if (isStorageKey(normalizedInput)) {
+    storageKey = normalizedInput
+    resolvedVia = 'direct_key'
+  } else if (normalizedInput.startsWith('/api/')) {
+    const extracted = tryExtractKeyFromApiRoute(normalizedInput)
+    if (extracted && isStorageKey(extracted)) {
+      storageKey = extracted
+      resolvedVia = 'api_route'
+    }
+  } else if (normalizedInput.startsWith('/')) {
+    const rootKey = normalizedInput.slice(1)
+    if (isStorageKey(rootKey)) {
+      storageKey = rootKey
+      resolvedVia = 'root_path'
+    }
+  }
+
+  if (!storageKey) {
+    const resolved = await resolveStorageKeyFromMediaValue(normalizedInput)
+    if (resolved) {
+      storageKey = resolved
+      resolvedVia = 'media_value'
+    }
+  }
+
+  if (!storageKey) {
+    const helpers = await getStorageHelpers()
+    const extracted = helpers.extractStorageKey(normalizedInput)
+    if (extracted && isStorageKey(extracted)) {
+      storageKey = extracted
+      resolvedVia = 'extract_from_url'
+    }
+  }
+
+  if (!storageKey) {
+    logger.warn({
+      message: 'tryReadFromStorageDirect: cannot resolve storage key',
+      details: { input: normalizedInput.slice(0, 200) },
+    })
+    return null
+  }
+
+  try {
+    const helpers = await getStorageHelpers()
+    const buffer = await helpers.getObjectBuffer(storageKey)
+    const mimeType = guessContentType(storageKey, null, buffer)
+    logger.info({
+      message: 'tryReadFromStorageDirect: success',
+      details: { storageKey, resolvedVia, mimeType, sizeBytes: buffer.length },
+    })
+    return `data:${mimeType};base64,${buffer.toString('base64')}`
+  } catch (err) {
+    logger.warn({
+      message: 'tryReadFromStorageDirect: getObjectBuffer failed',
+      details: {
+        storageKey,
+        resolvedVia,
+        error: err instanceof Error ? err.message : String(err),
+      },
+    })
+    return null
+  }
+}
+
 export async function normalizeToBase64ForGeneration(input: string): Promise<string> {
+  const directResult = await tryReadFromStorageDirect(input)
+  if (directResult) return directResult
+
   const normalizedUrl = await normalizeToOriginalMediaUrl(input)
   if (isDataUrl(normalizedUrl)) {
     return normalizedUrl
   }
 
+  if (!isHttpUrl(normalizedUrl)) {
+    const storageResult = await tryReadFromStorageDirect(normalizedUrl)
+    if (storageResult) return storageResult
+  }
+
   const fetchUrl = await toFetchableAbsoluteUrl(normalizedUrl)
-  let response: Response
-  try {
-    response = await fetch(fetchUrl)
-  } catch {
-    throw new OutboundImageNormalizeError({
-      code: 'OUTBOUND_IMAGE_FETCH_EXCEPTION',
-      stage: 'normalize_base64',
-      input: normalizedUrl,
-      message: `normalizeToBase64ForGeneration fetch exception: ${fetchUrl}`,
-    })
+
+  if (isHttpUrl(normalizedUrl)) {
+    let response: Response
+    try {
+      response = await fetch(fetchUrl)
+    } catch {
+      throw new OutboundImageNormalizeError({
+        code: 'OUTBOUND_IMAGE_FETCH_EXCEPTION',
+        stage: 'normalize_base64',
+        input: normalizedUrl,
+        message: `normalizeToBase64ForGeneration fetch exception: ${fetchUrl}`,
+      })
+    }
+
+    if (!response.ok) {
+      throw new OutboundImageNormalizeError({
+        code: 'OUTBOUND_IMAGE_FETCH_FAILED',
+        stage: 'normalize_base64',
+        input: normalizedUrl,
+        message: `normalizeToBase64ForGeneration fetch failed (${response.status}): ${fetchUrl}`,
+      })
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer())
+    const mimeType = guessContentType(normalizedUrl, response.headers.get('content-type'), buffer)
+    return `data:${mimeType};base64,${buffer.toString('base64')}`
   }
 
-  if (!response.ok) {
-    throw new OutboundImageNormalizeError({
-      code: 'OUTBOUND_IMAGE_FETCH_FAILED',
-      stage: 'normalize_base64',
-      input: normalizedUrl,
-      message: `normalizeToBase64ForGeneration fetch failed (${response.status}): ${fetchUrl}`,
-    })
-  }
-
-  const buffer = Buffer.from(await response.arrayBuffer())
-  const mimeType = guessContentType(normalizedUrl, response.headers.get('content-type'), buffer)
-  return `data:${mimeType};base64,${buffer.toString('base64')}`
+  throw new OutboundImageNormalizeError({
+    code: 'OUTBOUND_IMAGE_FETCH_EXCEPTION',
+    stage: 'normalize_base64',
+    input: normalizedUrl,
+    message: `normalizeToBase64ForGeneration: cannot resolve input to fetchable URL: ${normalizedUrl}`,
+  })
 }
 
 function toNormalizationIssue(
@@ -477,6 +586,14 @@ export async function normalizeReferenceImagesForGeneration(
   }
 
   if (candidateCount > 0 && normalized.length === 0) {
+    logger.error({
+      message: 'all reference images failed to normalize',
+      details: {
+        candidateCount,
+        inputs: inputs.map((s) => (typeof s === 'string' ? s.slice(0, 200) : String(s))),
+        context: options.context || null,
+      },
+    })
     throw new OutboundImageNormalizeError({
       code: 'OUTBOUND_IMAGE_REFERENCE_ALL_FAILED',
       stage: 'normalize_reference',
@@ -484,6 +601,11 @@ export async function normalizeReferenceImagesForGeneration(
       message: 'all reference images failed to normalize',
     })
   }
+
+  logger.info({
+    message: 'normalizeReferenceImages completed',
+    details: { candidateCount, normalizedCount: normalized.length },
+  })
 
   return normalized
 }

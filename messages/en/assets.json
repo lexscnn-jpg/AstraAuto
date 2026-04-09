@@ -289,7 +289,11 @@
         "uploaded": "Uploaded",
         "uploadAudio": "Upload Audio",
         "pause": "Pause",
-        "preview": "Preview Voice"
+        "preview": "Preview Voice",
+        "statusSet": "Configured",
+        "statusUnset": "Not set",
+        "statusAiDesigned": "AI Voice",
+        "statusUploaded": "Uploaded"
     },
     "characterProfile": {
         "importance": {

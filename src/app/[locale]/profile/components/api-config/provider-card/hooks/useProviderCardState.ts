@@ -176,7 +176,7 @@ export function buildProviderConnectionPayload(params: {
   const compatibleBaseUrl = params.baseUrl?.trim()
   const llmModel = params.llmModel?.trim()
   const isCompatibleProvider =
-    params.providerKey === 'openai-compatible' || params.providerKey === 'gemini-compatible'
+    params.providerKey === 'openai-compatible' || params.providerKey === 'gemini-compatible' || params.providerKey === 'apiyi'
 
   if (isCompatibleProvider && compatibleBaseUrl) {
     return {

@@ -289,7 +289,11 @@
         "uploaded": "已上传",
         "uploadAudio": "上传音频",
         "pause": "暂停",
-        "preview": "试听音色"
+        "preview": "试听音色",
+        "statusSet": "已设置",
+        "statusUnset": "未指定",
+        "statusAiDesigned": "AI 音色",
+        "statusUploaded": "已上传音频"
     },
     "characterProfile": {
         "importance": {

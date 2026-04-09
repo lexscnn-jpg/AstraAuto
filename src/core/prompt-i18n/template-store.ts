@@ -4,6 +4,7 @@ import { PROMPT_CATALOG } from './catalog'
 import type { PromptId } from './prompt-ids'
 import type { PromptLocale } from './types'
 import { PromptI18nError } from './errors'
+import { getUserPromptOverride } from './user-overrides'
 
 const templateCache = new Map<string, string>()
 
@@ -11,7 +12,7 @@ function buildCacheKey(promptId: PromptId, locale: PromptLocale) {
   return `${promptId}:${locale}`
 }
 
-export function getPromptTemplate(promptId: PromptId, locale: PromptLocale): string {
+function getFileTemplate(promptId: PromptId, locale: PromptLocale): string {
   const entry = PROMPT_CATALOG[promptId]
   if (!entry) {
     throw new PromptI18nError(
@@ -41,3 +42,28 @@ export function getPromptTemplate(promptId: PromptId, locale: PromptLocale): str
   templateCache.set(cacheKey, template)
   return template
 }
+
+/**
+ * 同步版本（backward-compatible），不支持用户覆写。
+ * 已有的无 userId 调用点继续使用此签名。
+ */
+export function getPromptTemplate(promptId: PromptId, locale: PromptLocale): string {
+  return getFileTemplate(promptId, locale)
+}
+
+/**
+ * 异步版本：优先读取用户级覆写（user override），回退到文件模板。
+ */
+export async function getPromptTemplateWithOverrides(
+  promptId: PromptId,
+  locale: PromptLocale,
+  userId?: string,
+): Promise<string> {
+  if (userId) {
+    const override = await getUserPromptOverride(userId, promptId, locale)
+    if (override) return override
+  }
+  return getFileTemplate(promptId, locale)
+}
+
+export { getFileTemplate }

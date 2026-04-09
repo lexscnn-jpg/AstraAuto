@@ -1,7 +1,7 @@
 import type { Job } from 'bullmq'
 import { executeAiTextStep } from '@/lib/ai-runtime'
 import { withInternalLLMStreamCallbacks } from '@/lib/llm-observe/internal-stream-context'
-import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
+import { buildPromptAsync, PROMPT_IDS } from '@/lib/prompt-i18n'
 import type { TaskJobData } from '@/lib/task/types'
 import { reportTaskProgress } from '@/lib/workers/shared'
 import { assertTaskActive } from '@/lib/workers/utils'
@@ -21,9 +21,10 @@ export async function handleSdStoryOutlineTask(job: Job<TaskJobData>) {
   if (!topicReport) throw new Error('topic_report is required')
   if (!analysisModel) throw new Error('analysisModel is required')
 
-  const prompt = buildPrompt({
+  const prompt = await buildPromptAsync({
     promptId: PROMPT_IDS.SD_STORY_OUTLINE,
     locale: job.data.locale,
+    userId: job.data.userId,
     variables: {
       topic_report: topicReport,
       episode_count: episodeCount || '80',

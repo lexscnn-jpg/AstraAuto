@@ -4,7 +4,7 @@ import fs from 'fs'
 import path from 'path'
 
 const root = process.cwd()
-const taskTypesPath = path.join(root, 'src', 'lib', 'task', 'types.ts')
+const taskTypesPath = path.join(root, 'src', 'core', 'task', 'types.ts')
 const catalogPath = path.join(root, 'tests', 'contracts', 'task-type-catalog.ts')
 
 function fail(title, details = []) {
@@ -16,7 +16,7 @@ function fail(title, details = []) {
 }
 
 if (!fs.existsSync(taskTypesPath)) {
-  fail('Task type source file is missing', ['src/lib/task/types.ts'])
+  fail('Task type source file is missing', ['src/core/task/types.ts'])
 }
 if (!fs.existsSync(catalogPath)) {
   fail('Task type catalog file is missing', ['tests/contracts/task-type-catalog.ts'])
@@ -27,7 +27,7 @@ const catalogText = fs.readFileSync(catalogPath, 'utf8')
 
 const taskTypeBlockMatch = taskTypesText.match(/export const TASK_TYPE = \{([\s\S]*?)\n\} as const/)
 if (!taskTypeBlockMatch) {
-  fail('Unable to parse TASK_TYPE block from src/lib/task/types.ts')
+  fail('Unable to parse TASK_TYPE block from src/core/task/types.ts')
 }
 const taskTypeBlock = taskTypeBlockMatch ? taskTypeBlockMatch[1] : ''
 const taskTypeKeys = Array.from(taskTypeBlock.matchAll(/^\s+([A-Z_]+):\s'[^']+',?$/gm)).map((match) => match[1])

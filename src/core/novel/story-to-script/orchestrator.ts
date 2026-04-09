@@ -8,6 +8,7 @@ import {
   DEFAULT_ANALYSIS_WORKFLOW_CONCURRENCY,
   normalizeWorkflowConcurrencyValue,
 } from '@/lib/workflow-concurrency'
+import type { PipelineCheckpoint } from '@/lib/task/types'
 
 export type StoryToScriptStepMeta = {
   stepId: string
@@ -72,6 +73,8 @@ export type StoryToScriptOrchestratorInput = {
   ) => Promise<StoryToScriptStepOutput>
   onStepError?: (meta: StoryToScriptStepMeta, message: string) => void
   onLog?: (message: string, details?: Record<string, unknown>) => void
+  taskId?: string
+  checkpoint?: PipelineCheckpoint
 }
 
 export type StoryToScriptOrchestratorResult = {
@@ -241,6 +244,23 @@ async function runStepWithRetry<T>(
   throw lastError!
 }
 
+async function saveCheckpoint(taskId: string, checkpoint: PipelineCheckpoint) {
+  const { prisma } = await import('@/lib/prisma')
+  const existing = await prisma.task.findUnique({
+    where: { id: taskId },
+    select: { payload: true },
+  })
+  const prevPayload = (existing?.payload && typeof existing.payload === 'object')
+    ? existing.payload as Record<string, unknown>
+    : {}
+  await prisma.task.update({
+    where: { id: taskId },
+    data: {
+      payload: JSON.parse(JSON.stringify({ ...prevPayload, checkpoint })),
+    },
+  })
+}
+
 export async function runStoryToScriptOrchestrator(
   input: StoryToScriptOrchestratorInput,
 ): Promise<StoryToScriptOrchestratorResult> {
@@ -255,7 +275,10 @@ export async function runStoryToScriptOrchestrator(
     runStep,
     onStepError,
     onLog,
+    taskId,
+    checkpoint,
   } = input
+  const completedSteps = new Set(checkpoint?.completedSteps || [])
   const concurrency = normalizeWorkflowConcurrencyValue(
     rawConcurrency,
     DEFAULT_ANALYSIS_WORKFLOW_CONCURRENCY,
@@ -282,229 +305,347 @@ export async function runStoryToScriptOrchestrator(
     props_lib_name: basePropsText,
   })
 
-  onLog?.('开始步骤1：角色/场景/道具分析（并行）')
-  const analysisResults = await mapWithConcurrency(
-    [
-      () => runStepWithRetry(
-        runStep,
-        {
-          stepId: 'analyze_characters',
-          stepTitle: 'progress.streamStep.analyzeCharacters',
-          stepIndex: 1,
-          stepTotal: 2,
-          groupId: 'analysis',
-          parallelKey: 'characters',
-          retryable: true,
-        },
-        characterPrompt,
-        'analyze_characters',
-        2200,
-        safeParseJsonObject,
-      ),
-      () => runStepWithRetry(
-        runStep,
-        {
-          stepId: 'analyze_locations',
-          stepTitle: 'progress.streamStep.analyzeLocations',
-          stepIndex: 2,
-          stepTotal: 2,
-          groupId: 'analysis',
-          parallelKey: 'locations',
-          retryable: true,
-        },
-        locationPrompt,
-        'analyze_locations',
-        2200,
-        safeParseJsonObject,
-      ),
-      () => runStepWithRetry(
-        runStep,
-        {
-          stepId: 'analyze_props',
-          stepTitle: 'progress.streamStep.analyzeProps',
-          stepIndex: 3,
-          stepTotal: 3,
-          groupId: 'analysis',
-          parallelKey: 'props',
-          retryable: true,
-        },
-        propPrompt,
-        'analyze_props',
-        1600,
-        safeParseJsonObject,
-      ),
-    ],
-    concurrency,
-    async (run) => await run(),
-  )
-  const { output: characterStep, parsed: charactersObject } = analysisResults[0]
-  const { output: locationStep, parsed: locationsObject } = analysisResults[1]
-  const { output: propStep, parsed: propsObject } = analysisResults[2]
+  let characterStep: StoryToScriptStepOutput
+  let locationStep: StoryToScriptStepOutput
+  let propStep: StoryToScriptStepOutput
+  let charactersObject: Record<string, unknown>
+  let locationsObject: Record<string, unknown>
+  let propsObject: Record<string, unknown>
+  let analyzedCharacters: Record<string, unknown>[]
+  let analyzedLocations: Record<string, unknown>[]
+  let analyzedProps: Record<string, unknown>[]
+  let charactersLibName: string
+  let locationsLibName: string
+  let propsLibName: string
+  let charactersIntroduction: string
 
-  const analyzedCharacters = extractAnalyzedCharacters(charactersObject)
-  const analyzedLocations = extractAnalyzedLocations(locationsObject)
-  const analyzedProps = extractAnalyzedProps(propsObject)
-
-  const analyzedCharacterNames = analyzedCharacters
-    .map((item) => asString(item.name).trim())
-    .filter(Boolean)
-  const analyzedLocationNames = analyzedLocations
-    .map((item) => asString(item.name).trim())
-    .filter(Boolean)
-  const analyzedPropNames = analyzedProps
-    .map((item) => asString(item.name).trim())
-    .filter(Boolean)
-
-  // 合并新发现角色与已有角色库（新角色优先，已有角色补充），避免已有角色被覆盖丢失
-  const analyzedCharacterNameSet = new Set(analyzedCharacterNames)
-  const mergedCharacterNames = [
-    ...analyzedCharacterNames,
-    ...baseCharacters.filter((name) => !analyzedCharacterNameSet.has(name)),
-  ]
-  const charactersLibName = mergedCharacterNames.length > 0
-    ? mergedCharacterNames.join('、')
-    : baseCharactersText
-
-  const locationsLibName = analyzedLocationNames.length > 0
-    ? analyzedLocationNames.join('、')
-    : baseLocationsText
-  const analyzedPropNameSet = new Set(analyzedPropNames)
-  const mergedPropNames = [
-    ...analyzedPropNames,
-    ...baseProps.filter((name) => !analyzedPropNameSet.has(name)),
-  ]
-  const propsLibName = mergedPropNames.length > 0
-    ? mergedPropNames.join('、')
-    : basePropsText
-
-  // 合并角色介绍：新角色 + 未被新角色覆盖的已有角色介绍
-  const mergedCharacterIntroductions = [
-    ...analyzedCharacters.map((item) => ({
-      name: asString(item.name),
-      introduction: asString(item.introduction),
-    })),
-    ...baseCharacterIntroductions
-      .filter((item) => !analyzedCharacterNameSet.has(item.name))
-      .map((item) => ({
-        name: item.name,
-        introduction: item.introduction || '',
-      })),
-  ]
-  const charactersIntroduction = buildCharactersIntroduction(
-    mergedCharacterIntroductions.length > 0
-      ? mergedCharacterIntroductions
-      : baseCharacterIntroductions.map((item) => ({
-        name: item.name,
-        introduction: item.introduction || '',
-      })),
-  )
-
-  onLog?.('开始步骤2：片段切分（最多重试1次）', {
-    charactersLibName,
-    locationsLibName,
-  })
-
-  const splitPromptBase = applyTemplate(promptTemplates.clipPromptTemplate, {
-    input: content,
-    locations_lib_name: locationsLibName || '无',
-    characters_lib_name: charactersLibName || '无',
-    props_lib_name: propsLibName || '无',
-    characters_introduction: charactersIntroduction || '暂无角色介绍',
-  })
-  const splitPrompt = `${splitPromptBase}${CLIP_BOUNDARY_SUFFIX}`
-
-  let splitStep: StoryToScriptStepOutput | null = null
-  let clipList: StoryToScriptClipCandidate[] = []
-  let lastBoundaryError: Error | null = null
-
-  for (let attempt = 1; attempt <= MAX_SPLIT_BOUNDARY_ATTEMPTS; attempt += 1) {
-    const splitMeta: StoryToScriptStepMeta = {
-      stepId: 'split_clips',
-      stepAttempt: attempt,
-      stepTitle: 'progress.streamStep.splitClips',
-      stepIndex: 1,
-      stepTotal: 1,
-      dependsOn: ['analyze_characters', 'analyze_locations'],
-      retryable: true,
-    }
-
-    const { output, parsed: rawClipList } = await runStepWithRetry(
-      runStep,
-      splitMeta,
-      splitPrompt,
-      'split_clips',
-      2600,
-      parseClipArray,
+  if (completedSteps.has('analysis') && checkpoint?.stepOutputs) {
+    const outputs = checkpoint.stepOutputs
+    characterStep = outputs.characterStep as StoryToScriptStepOutput
+    locationStep = outputs.locationStep as StoryToScriptStepOutput
+    propStep = outputs.propStep as StoryToScriptStepOutput
+    charactersObject = (outputs.charactersObject || {}) as Record<string, unknown>
+    locationsObject = (outputs.locationsObject || {}) as Record<string, unknown>
+    propsObject = (outputs.propsObject || {}) as Record<string, unknown>
+    analyzedCharacters = (outputs.analyzedCharacters || []) as Record<string, unknown>[]
+    analyzedLocations = (outputs.analyzedLocations || []) as Record<string, unknown>[]
+    analyzedProps = (outputs.analyzedProps || []) as Record<string, unknown>[]
+    charactersLibName = (outputs.charactersLibName as string) || baseCharactersText
+    locationsLibName = (outputs.locationsLibName as string) || baseLocationsText
+    propsLibName = (outputs.propsLibName as string) || basePropsText
+    charactersIntroduction = (outputs.charactersIntroduction as string) || ''
+    onLog?.('恢复检查点：跳过角色/场景/道具分析')
+  } else {
+    onLog?.('开始步骤1：角色/场景/道具分析（并行）')
+    const analysisResults = await mapWithConcurrency(
+      [
+        () => runStepWithRetry(
+          runStep,
+          {
+            stepId: 'analyze_characters',
+            stepTitle: 'progress.streamStep.analyzeCharacters',
+            stepIndex: 1,
+            stepTotal: 2,
+            groupId: 'analysis',
+            parallelKey: 'characters',
+            retryable: true,
+          },
+          characterPrompt,
+          'analyze_characters',
+          2200,
+          safeParseJsonObject,
+        ),
+        () => runStepWithRetry(
+          runStep,
+          {
+            stepId: 'analyze_locations',
+            stepTitle: 'progress.streamStep.analyzeLocations',
+            stepIndex: 2,
+            stepTotal: 2,
+            groupId: 'analysis',
+            parallelKey: 'locations',
+            retryable: true,
+          },
+          locationPrompt,
+          'analyze_locations',
+          2200,
+          safeParseJsonObject,
+        ),
+        () => runStepWithRetry(
+          runStep,
+          {
+            stepId: 'analyze_props',
+            stepTitle: 'progress.streamStep.analyzeProps',
+            stepIndex: 3,
+            stepTotal: 3,
+            groupId: 'analysis',
+            parallelKey: 'props',
+            retryable: true,
+          },
+          propPrompt,
+          'analyze_props',
+          1600,
+          safeParseJsonObject,
+        ),
+      ],
+      concurrency,
+      async (run) => await run(),
     )
-    if (rawClipList.length === 0) {
-      lastBoundaryError = new Error('split_clips returned empty clips')
-      onLog?.('片段切分结果为空', {
-        attempt,
-        maxAttempts: MAX_SPLIT_BOUNDARY_ATTEMPTS,
+    ;({ output: characterStep, parsed: charactersObject } = analysisResults[0])
+    ;({ output: locationStep, parsed: locationsObject } = analysisResults[1])
+    ;({ output: propStep, parsed: propsObject } = analysisResults[2])
+
+    analyzedCharacters = extractAnalyzedCharacters(charactersObject)
+    analyzedLocations = extractAnalyzedLocations(locationsObject)
+    analyzedProps = extractAnalyzedProps(propsObject)
+
+    const analyzedCharacterNames = analyzedCharacters
+      .map((item) => asString(item.name).trim())
+      .filter(Boolean)
+    const analyzedLocationNames = analyzedLocations
+      .map((item) => asString(item.name).trim())
+      .filter(Boolean)
+    const analyzedPropNames = analyzedProps
+      .map((item) => asString(item.name).trim())
+      .filter(Boolean)
+
+    const analyzedCharacterNameSet = new Set(analyzedCharacterNames)
+    const mergedCharacterNames = [
+      ...analyzedCharacterNames,
+      ...baseCharacters.filter((name) => !analyzedCharacterNameSet.has(name)),
+    ]
+    charactersLibName = mergedCharacterNames.length > 0
+      ? mergedCharacterNames.join('、')
+      : baseCharactersText
+
+    locationsLibName = analyzedLocationNames.length > 0
+      ? analyzedLocationNames.join('、')
+      : baseLocationsText
+    const analyzedPropNameSet = new Set(analyzedPropNames)
+    const mergedPropNames = [
+      ...analyzedPropNames,
+      ...baseProps.filter((name) => !analyzedPropNameSet.has(name)),
+    ]
+    propsLibName = mergedPropNames.length > 0
+      ? mergedPropNames.join('、')
+      : basePropsText
+
+    const mergedCharacterIntroductions = [
+      ...analyzedCharacters.map((item) => ({
+        name: asString(item.name),
+        introduction: asString(item.introduction),
+      })),
+      ...baseCharacterIntroductions
+        .filter((item) => !analyzedCharacterNameSet.has(item.name))
+        .map((item) => ({
+          name: item.name,
+          introduction: item.introduction || '',
+        })),
+    ]
+    charactersIntroduction = buildCharactersIntroduction(
+      mergedCharacterIntroductions.length > 0
+        ? mergedCharacterIntroductions
+        : baseCharacterIntroductions.map((item) => ({
+          name: item.name,
+          introduction: item.introduction || '',
+        })),
+    )
+
+    if (taskId) {
+      await saveCheckpoint(taskId, {
+        completedSteps: ['analysis'],
+        stepOutputs: {
+          characterStep, locationStep, propStep,
+          charactersObject, locationsObject, propsObject,
+          analyzedCharacters, analyzedLocations, analyzedProps,
+          charactersLibName, locationsLibName, propsLibName,
+          charactersIntroduction,
+        },
+        resumeFrom: 'split_clips',
+        pausedAt: new Date().toISOString(),
       })
-      continue
     }
+  }
 
-    const matcher = createClipContentMatcher(content)
-    const nextClipList: StoryToScriptClipCandidate[] = []
-    let searchFrom = 0
-    let failedAt: { clipId: string; startText: string; endText: string } | null = null
+  let splitStep: StoryToScriptStepOutput
+  let clipList: StoryToScriptClipCandidate[] = []
 
-    for (let index = 0; index < rawClipList.length; index += 1) {
-      const item = rawClipList[index]
-      const startText = asString(item.start)
-      const endText = asString(item.end)
-      const clipId = `clip_${index + 1}`
-      const match = matcher.matchBoundary(startText, endText, searchFrom)
-      if (!match) {
-        failedAt = { clipId, startText, endText }
+  if (completedSteps.has('split_clips') && checkpoint?.stepOutputs?.clipList) {
+    splitStep = (checkpoint.stepOutputs.splitStep as StoryToScriptStepOutput) || { text: '', reasoning: '' }
+    clipList = checkpoint.stepOutputs.clipList as StoryToScriptClipCandidate[]
+    onLog?.('恢复检查点：跳过片段切分')
+  } else {
+    onLog?.('开始步骤2：片段切分（最多重试1次）', {
+      charactersLibName,
+      locationsLibName,
+    })
+
+    const splitPromptBase = applyTemplate(promptTemplates.clipPromptTemplate, {
+      input: content,
+      locations_lib_name: locationsLibName || '无',
+      characters_lib_name: charactersLibName || '无',
+      props_lib_name: propsLibName || '无',
+      characters_introduction: charactersIntroduction || '暂无角色介绍',
+    })
+    const splitPrompt = `${splitPromptBase}${CLIP_BOUNDARY_SUFFIX}`
+
+    let resolvedSplitStep: StoryToScriptStepOutput | null = null
+    let lastBoundaryError: Error | null = null
+    let splitRetryHint = ''
+    const estimatedClipCount = Math.max(2, Math.round(content.length / 800))
+
+    for (let attempt = 1; attempt <= MAX_SPLIT_BOUNDARY_ATTEMPTS; attempt += 1) {
+      const currentSplitPrompt = splitRetryHint
+        ? `${splitPrompt}\n\n${splitRetryHint}`
+        : splitPrompt
+
+      const splitMeta: StoryToScriptStepMeta = {
+        stepId: 'split_clips',
+        stepAttempt: attempt,
+        stepTitle: 'progress.streamStep.splitClips',
+        stepIndex: 1,
+        stepTotal: 1,
+        dependsOn: ['analyze_characters', 'analyze_locations'],
+        retryable: true,
+      }
+
+      const { output, parsed: rawClipList } = await runStepWithRetry(
+        runStep,
+        splitMeta,
+        currentSplitPrompt,
+        'split_clips',
+        2600,
+        parseClipArray,
+      )
+      if (rawClipList.length === 0) {
+        lastBoundaryError = new Error('split_clips returned empty clips')
+        splitRetryHint = '[Retry Context]\n'
+          + 'Previous attempt returned 0 clips. '
+          + 'Ensure the content is split into meaningful segments with valid boundary anchors.'
+        onLog?.('片段切分结果为空', {
+          attempt,
+          maxAttempts: MAX_SPLIT_BOUNDARY_ATTEMPTS,
+        })
+        continue
+      }
+
+      if (rawClipList.length > estimatedClipCount * 2 || rawClipList.length < estimatedClipCount * 0.5) {
+        onLog?.('片段数量偏差较大', {
+          actual: rawClipList.length,
+          estimated: estimatedClipCount,
+          attempt,
+        })
+      }
+
+      const matcher = createClipContentMatcher(content)
+      const nextClipList: StoryToScriptClipCandidate[] = []
+      let searchFrom = 0
+      let failedAt: { clipId: string; startText: string; endText: string } | null = null
+
+      for (let index = 0; index < rawClipList.length; index += 1) {
+        const item = rawClipList[index]
+        const startText = asString(item.start)
+        const endText = asString(item.end)
+        const clipId = `clip_${index + 1}`
+        let match = matcher.matchBoundary(startText, endText, searchFrom)
+
+        if (!match && index > 0 && nextClipList.length > 0) {
+          const avgClipLength = Math.floor(
+            (content.length - searchFrom) / Math.max(1, rawClipList.length - index),
+          )
+          const estimatedEnd = Math.min(content.length, searchFrom + avgClipLength)
+          if (estimatedEnd > searchFrom) {
+            match = {
+              startIndex: searchFrom,
+              endIndex: estimatedEnd,
+              level: 'L5' as ClipMatchLevel,
+              confidence: 0.3,
+            }
+            onLog?.('使用位置估算作为回退', {
+              clipId,
+              estimatedStart: searchFrom,
+              estimatedEnd,
+              averageClipLength: avgClipLength,
+            })
+          }
+        }
+
+        if (!match) {
+          failedAt = { clipId, startText, endText }
+          break
+        }
+
+        nextClipList.push({
+          id: clipId,
+          startText,
+          endText,
+          summary: asString(item.summary),
+          location: asString(item.location) || null,
+          characters: toStringArray(item.characters),
+          props: toStringArray(item.props),
+          content: content.slice(match.startIndex, match.endIndex),
+          matchLevel: match.level,
+          matchConfidence: match.confidence,
+        })
+        searchFrom = match.endIndex
+      }
+
+      if (!failedAt) {
+        resolvedSplitStep = output
+        clipList = nextClipList
+        const levelCount: Record<ClipMatchLevel, number> = { L1: 0, L2: 0, L3: 0, L4: 0, L5: 0 }
+        for (const clip of nextClipList) {
+          levelCount[clip.matchLevel] += 1
+        }
+        onLog?.('片段边界匹配成功', {
+          attempt,
+          clipCount: nextClipList.length,
+          levelCount,
+        })
         break
       }
 
-      nextClipList.push({
-        id: clipId,
-        startText,
-        endText,
-        summary: asString(item.summary),
-        location: asString(item.location) || null,
-        characters: toStringArray(item.characters),
-        props: toStringArray(item.props),
-        content: content.slice(match.startIndex, match.endIndex),
-        matchLevel: match.level,
-        matchConfidence: match.confidence,
-      })
-      searchFrom = match.endIndex
-    }
-
-    if (!failedAt) {
-      splitStep = output
-      clipList = nextClipList
-      const levelCount: Record<ClipMatchLevel, number> = { L1: 0, L2: 0, L3: 0 }
-      for (const clip of nextClipList) {
-        levelCount[clip.matchLevel] += 1
-      }
-      onLog?.('片段边界匹配成功', {
+      lastBoundaryError = new Error(
+        `split_clips boundary matching failed at ${failedAt.clipId}: start="${failedAt.startText}" end="${failedAt.endText}"`,
+      )
+      splitRetryHint = [
+        '[Retry Context]',
+        `Previous attempt boundary matching failed at ${failedAt.clipId}.`,
+        `Failed start anchor: "${failedAt.startText}"`,
+        `Failed end anchor: "${failedAt.endText}"`,
+        'Ensure all "start" and "end" fields are exact quotes from the original text.',
+        `Expected approximately ${estimatedClipCount} clips for this content length.`,
+      ].join('\n')
+      onLog?.('片段边界匹配失败', {
         attempt,
-        clipCount: nextClipList.length,
-        levelCount,
+        maxAttempts: MAX_SPLIT_BOUNDARY_ATTEMPTS,
+        failedClip: failedAt.clipId,
+        startText: failedAt.startText,
+        endText: failedAt.endText,
       })
-      break
     }
 
-    lastBoundaryError = new Error(
-      `split_clips boundary matching failed at ${failedAt.clipId}: start="${failedAt.startText}" end="${failedAt.endText}"`,
-    )
-    onLog?.('片段边界匹配失败', {
-      attempt,
-      maxAttempts: MAX_SPLIT_BOUNDARY_ATTEMPTS,
-      failedClip: failedAt.clipId,
-      startText: failedAt.startText,
-      endText: failedAt.endText,
-    })
-  }
+    if (!resolvedSplitStep) {
+      throw lastBoundaryError || new Error('split_clips boundary matching failed')
+    }
+    splitStep = resolvedSplitStep
 
-  if (!splitStep) {
-    throw lastBoundaryError || new Error('split_clips boundary matching failed')
+    if (taskId) {
+      await saveCheckpoint(taskId, {
+        completedSteps: ['analysis', 'split_clips'],
+        stepOutputs: {
+          characterStep, locationStep, propStep,
+          charactersObject, locationsObject, propsObject,
+          analyzedCharacters, analyzedLocations, analyzedProps,
+          charactersLibName, locationsLibName, propsLibName,
+          charactersIntroduction,
+          splitStep,
+          clipList,
+        },
+        resumeFrom: 'screenplay_conversion',
+        pausedAt: new Date().toISOString(),
+      })
+    }
   }
 
   onLog?.('开始步骤3：对每个片段做剧本转换（并行）', { clipCount: clipList.length })

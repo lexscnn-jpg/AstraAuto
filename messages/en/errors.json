@@ -19,5 +19,8 @@
     "EXTERNAL_ERROR": "External service temporarily unavailable. Please retry later",
     "TASK_NOT_READY": "Task is still processing",
     "NO_RESULT": "Task has no result",
-    "CONFLICT": "Resource state conflict"
+    "CONFLICT": "Resource state conflict",
+    "VIDEO_API_FORMAT_UNSUPPORTED": "Video API format is not supported",
+    "WATCHDOG_TIMEOUT": "Task execution timed out and was terminated",
+    "WORKER_EXECUTION_ERROR": "Task execution failed. Please retry later"
 }

@@ -1136,5 +1136,32 @@
         "supportGenerateAudio": false
       }
     }
+  },
+  {
+    "modelType": "image",
+    "provider": "apiyi",
+    "modelId": "gemini-3.1-flash-image-preview",
+    "capabilities": {
+      "image": {
+        "resolutionOptions": [
+          "1K",
+          "2K",
+          "4K"
+        ]
+      }
+    }
+  },
+  {
+    "modelType": "image",
+    "provider": "apiyi",
+    "modelId": "gemini-3-pro-image-preview",
+    "capabilities": {
+      "image": {
+        "resolutionOptions": [
+          "2K",
+          "4K"
+        ]
+      }
+    }
   }
 ]
