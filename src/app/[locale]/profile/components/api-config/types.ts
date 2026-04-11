@@ -189,12 +189,15 @@ export const PRESET_MODELS: PresetModel[] = [
     // API易 Image
     { modelId: 'gemini-3-pro-image-preview', name: 'Nano Banana Pro', type: 'image', provider: 'apiyi' },
     { modelId: 'gemini-3.1-flash-image-preview', name: 'Nano Banana 2', type: 'image', provider: 'apiyi' },
-    // API易 Video (Sora 2 variants — API always sends model=sora-2; size+seconds select the variant)
-    { modelId: 'sora-2', name: 'Sora 2 竖屏 10s', type: 'video', provider: 'apiyi' },
-    { modelId: 'sora_video2-landscape', name: 'Sora 2 横屏 10s', type: 'video', provider: 'apiyi' },
-    { modelId: 'sora_video2-15s', name: 'Sora 2 竖屏 15s', type: 'video', provider: 'apiyi' },
-    { modelId: 'sora_video2-landscape-15s', name: 'Sora 2 横屏 15s', type: 'video', provider: 'apiyi' },
-
+    // API易 Video — VEO 3.1 (8s, 自带音轨)
+    { modelId: 'veo-3.1', name: 'VEO 3.1 竖屏', type: 'video', provider: 'apiyi' },
+    { modelId: 'veo-3.1-landscape', name: 'VEO 3.1 横屏', type: 'video', provider: 'apiyi' },
+    { modelId: 'veo-3.1-fast', name: 'VEO 3.1 Fast 竖屏', type: 'video', provider: 'apiyi' },
+    { modelId: 'veo-3.1-landscape-fast', name: 'VEO 3.1 Fast 横屏', type: 'video', provider: 'apiyi' },
+    { modelId: 'veo-3.1-fl', name: 'VEO 3.1 帧转视频 竖屏', type: 'video', provider: 'apiyi' },
+    { modelId: 'veo-3.1-landscape-fl', name: 'VEO 3.1 帧转视频 横屏', type: 'video', provider: 'apiyi' },
+    { modelId: 'veo-3.1-fast-fl', name: 'VEO 3.1 Fast 帧转视频 竖屏', type: 'video', provider: 'apiyi' },
+    { modelId: 'veo-3.1-landscape-fast-fl', name: 'VEO 3.1 Fast 帧转视频 横屏', type: 'video', provider: 'apiyi' },
     // Vidu 视频模型
     { modelId: 'viduq3-pro', name: 'Vidu Q3 Pro', type: 'video', provider: 'vidu' },
     { modelId: 'viduq2-pro-fast', name: 'Vidu Q2 Pro Fast', type: 'video', provider: 'vidu' },

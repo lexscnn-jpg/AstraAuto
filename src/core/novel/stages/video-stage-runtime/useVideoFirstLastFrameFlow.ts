@@ -226,13 +226,33 @@ export function useVideoFirstLastFrameFlow({
     }, generationOptions ?? flGenerationOptions, firstPanelId)
   }, [allPanels, flCustomPrompts, flGenerationOptions, flModel, onGenerateVideo])
 
-  const getDefaultFlPrompt = useCallback((firstPrompt?: string, lastPrompt?: string): string => {
+  /**
+   * 生成默认 FL 过渡 prompt。
+   * 增强版：利用首尾面板的 location 信息判断是否跨场景，
+   * 生成更精准的过渡描述，帮助 VEO 理解帧间动态。
+   */
+  const getDefaultFlPrompt = useCallback((
+    firstPrompt?: string,
+    lastPrompt?: string,
+    firstPanel?: VideoPanel | null,
+    nextPanel?: VideoPanel | null,
+  ): string => {
     const first = firstPrompt || ''
     const last = lastPrompt || ''
-    if (last) {
+    if (!last) return first
+
+    // 检测是否同场景（基于 textPanel 中的 location）
+    const firstLocation = firstPanel?.textPanel?.location
+    const nextLocation = nextPanel?.textPanel?.location
+    const sameLocation = firstLocation && nextLocation && firstLocation === nextLocation
+
+    if (sameLocation) {
+      // 同场景：强调动作连续性
+      return `${first}。镜头自然过渡：${last}`
+    } else {
+      // 跨场景或无场景信息：使用通用过渡
       return `${first} ${t('firstLastFrame.thenTransitionTo')}: ${last}`
     }
-    return first
   }, [t])
 
   const getNextPanel = useCallback((currentIndex: number): VideoPanel | null => {

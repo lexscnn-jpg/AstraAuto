@@ -817,6 +817,7 @@ async function copyCharacterFromGlobal(input: AssetCopyInput) {
       changeReason: appearance.changeReason,
     })),
     projectCharacter.name,
+    input.access.projectId,
   )
   for (let index = 0; index < globalCharacter.appearances.length; index += 1) {
     const appearance = globalCharacter.appearances[index]
@@ -867,6 +868,7 @@ async function copyLocationFromGlobal(input: AssetCopyInput) {
   const labeledCopies = await createProjectLocationLabeledCopies(
     globalLocation.images.map((image) => ({ imageUrl: image.imageUrl })),
     projectLocation.name,
+    input.access.projectId,
   )
   const copiedImages: Array<{ id: string; imageIndex: number; imageUrl: string | null }> = []
   for (let index = 0; index < globalLocation.images.length; index += 1) {

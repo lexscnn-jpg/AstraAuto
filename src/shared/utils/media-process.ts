@@ -1,3 +1,4 @@
+import type { StorageMediaType } from '@/lib/storage/types'
 import { downloadAndUploadVideo, generateUniqueKey, toFetchableUrl, uploadObject } from '@/lib/storage'
 
 export interface ProcessMediaOptions {
@@ -5,6 +6,7 @@ export interface ProcessMediaOptions {
   type: 'image' | 'video' | 'audio'
   keyPrefix: string
   targetId: string
+  projectId?: string
   downloadHeaders?: Record<string, string>
 }
 
@@ -30,9 +32,10 @@ function resolveContentType(ext: string): string {
  * 处理媒体结果：下载 -> 上传 COS，返回 COS key。
  */
 export async function processMediaResult(options: ProcessMediaOptions): Promise<string> {
-  const { source, type, keyPrefix, targetId, downloadHeaders } = options
+  const { source, type, keyPrefix, targetId, projectId, downloadHeaders } = options
   const ext = type === 'video' ? 'mp4' : type === 'audio' ? 'mp3' : 'jpg'
-  const key = generateUniqueKey(`${keyPrefix}-${targetId}`, ext)
+  const mediaType: StorageMediaType = type === 'video' ? 'video' : type === 'audio' ? 'audio' : 'image'
+  const key = generateUniqueKey(`${keyPrefix}-${targetId}`, ext, projectId, mediaType)
   const contentType = resolveContentType(ext)
 
   if (typeof source === 'string') {

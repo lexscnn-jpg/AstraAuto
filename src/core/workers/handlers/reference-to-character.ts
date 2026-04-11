@@ -37,6 +37,7 @@ async function generateReferenceImage(params: {
   falApiKey?: string | null
   keyPrefix: string
   labelText?: string
+  storageProjectId?: string
 }): Promise<string | null> {
   const {
     job,
@@ -48,6 +49,7 @@ async function generateReferenceImage(params: {
     falApiKey,
     keyPrefix,
     labelText,
+    storageProjectId,
   } = params
 
   try {
@@ -116,7 +118,7 @@ async function generateReferenceImage(params: {
         .jpeg({ quality: 90, mozjpeg: true })
         .toBuffer()
 
-    const key = generateUniqueKey(`${keyPrefix}-${Date.now()}-${imageIndex}`, 'jpg')
+    const key = generateUniqueKey(`${keyPrefix}-${Date.now()}-${imageIndex}`, 'jpg', storageProjectId)
     return await uploadObject(processed, key)
   } catch {
     return null
@@ -231,7 +233,7 @@ export async function handleReferenceToCharacterTask(job: Job<TaskJobData>) {
       referenceImages: useReferenceImages ? allReferenceImages : undefined,
       falApiKey,
       keyPrefix,
-      ...(isProject ? { labelText: characterName } : {}),
+      ...(isProject ? { labelText: characterName, storageProjectId: job.data.projectId } : {}),
     }),
   ))
 

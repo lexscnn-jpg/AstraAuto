@@ -59,7 +59,7 @@ interface VideoRenderPanelProps {
   onToggleLipSyncVideo: (key: string, value: boolean) => void
   getNextPanel: (currentIndex: number) => VideoPanel | null
   isLinkedAsLastFrame: (currentIndex: number) => boolean
-  getDefaultFlPrompt: (firstPrompt?: string, lastPrompt?: string) => string
+  getDefaultFlPrompt: (firstPrompt?: string, lastPrompt?: string, firstPanel?: VideoPanel | null, nextPanel?: VideoPanel | null) => string
   getLocalPrompt: (panelKey: string, externalPrompt?: string, field?: PromptField) => string
   updateLocalPrompt: (panelKey: string, value: string, field?: PromptField) => void
   savePrompt: (
@@ -124,7 +124,7 @@ export default function VideoRenderPanel({
           const prevPanel = idx > 0 ? allPanels[idx - 1] : null
           const hasNext = idx < allPanels.length - 1
           const promptField: PromptField = isLinked ? 'firstLastFramePrompt' : 'videoPrompt'
-          const defaultFlPrompt = getDefaultFlPrompt(panel.textPanel?.video_prompt, nextPanel?.textPanel?.video_prompt)
+          const defaultFlPrompt = getDefaultFlPrompt(panel.textPanel?.video_prompt, nextPanel?.textPanel?.video_prompt, panel, nextPanel)
           const externalPrompt = isLinked
             ? (panel.firstLastFramePrompt || defaultFlPrompt)
             : panel.textPanel?.video_prompt

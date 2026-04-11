@@ -329,6 +329,7 @@ export async function handleScriptToStoryboardTask(job: Job<TaskJobData>) {
                     location: clip.location,
                     props: readNullableText(clip as unknown as Record<string, unknown>, 'props'),
                     screenplay: clip.screenplay,
+                    duration: clip.duration,
                   })),
                   novelPromotionData: {
                     characters: novelData.characters || [],

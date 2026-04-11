@@ -90,6 +90,7 @@ export function useWorkspaceVideoActions({
       await batchGenerateVideosMutation.mutateAsync({
         ...options,
         videoModel: normalizedVideoModel,
+        ...(options?.flModel ? { firstLastFrame: { flModel: options.flModel } } : {})
       })
     } catch (err: unknown) {
       if (isAbortError(err)) {

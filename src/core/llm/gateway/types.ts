@@ -28,7 +28,8 @@ export interface OpenAICompatVideoRequest {
   userId: string
   providerId: string
   modelId?: string
-  imageUrl: string
+  /** 省略或空字符串时走文生视频（multipart 不传 input_reference），与 API易 / OpenAI 文档一致 */
+  imageUrl?: string
   prompt: string
   options?: Record<string, unknown>
   profile: OpenAICompatVideoProfile

@@ -100,8 +100,8 @@ echo.
 echo  [4/4] Starting AstraAuto ...
 echo.
 echo  ==========================================
-echo   AstraAuto:    http://localhost:61888
-echo   Bull Board:   http://localhost:61889
+echo   AstraAuto:    http://localhost:6188
+echo   Bull Board:   http://localhost:6189
 echo   Press Ctrl+C to stop all services
 echo  ==========================================
 echo.

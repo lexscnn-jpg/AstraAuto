@@ -7,14 +7,17 @@ import { logInfo as _ulogInfo, logError as _ulogError } from '@/lib/logging/core
  */
 
 import {
+    BaseAudioGenerator,
     BaseImageGenerator,
     BaseVideoGenerator,
+    AudioGenerateParams,
     ImageGenerateParams,
     VideoGenerateParams,
     GenerateResult,
 } from './base'
 import { getProviderConfig } from '@/lib/api-config'
 import { normalizeToBase64ForGeneration } from '@/lib/media/outbound-image'
+import { synthesizeWithMiniMaxTTS } from '@/lib/providers/minimax/tts'
 
 const MINIMAX_BASE_URL = 'https://api.minimaxi.com/v1'
 type MinimaxVideoGenerationMode = 'normal' | 'firstlastframe'
@@ -324,6 +327,37 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
     }
 }
 
+// ==================== 语音生成器 ====================
+
+const MINIMAX_DEFAULT_TEST_VOICE = 'male-qn-qingse'
+
+export class MinimaxAudioGenerator extends BaseAudioGenerator {
+    protected async doGenerate(params: AudioGenerateParams): Promise<GenerateResult> {
+        const { userId, text, voice, options = {} } = params
+        const { apiKey } = await getProviderConfig(userId, 'minimax')
+        const modelId = typeof options.modelId === 'string' ? options.modelId : 'speech-2.8-hd'
+        const voiceId = voice || MINIMAX_DEFAULT_TEST_VOICE
+
+        const result = await synthesizeWithMiniMaxTTS({
+            text,
+            voiceId,
+            modelId,
+        }, apiKey)
+
+        if (!result.success || !result.audioData) {
+            return { success: false, error: result.error || 'MiniMax TTS failed' }
+        }
+
+        const base64 = result.audioData.toString('base64')
+        return {
+            success: true,
+            audioUrl: `data:audio/wav;base64,${base64}`,
+        }
+    }
+}
+
+// ==================== 图片生成器 ====================
+
 const MINIMAX_IMAGE_PROMPT_LIMIT = 1500
 
 function truncatePromptForMinimax(prompt: string): string {
@@ -342,15 +376,23 @@ function truncatePromptForMinimax(prompt: string): string {
     try {
         const parsed = JSON.parse(jsonBlock)
         const panel = parsed?.panel
+        const ctx = parsed?.context
+
+        // Pass 1: compact JSON + trim low-priority fields
         if (panel) {
-            delete panel.photography_rules
-            delete panel.acting_notes
+            delete panel.source_text
             delete panel.video_prompt
             if (panel.characters && Array.isArray(panel.characters)) {
-                panel.characters = panel.characters.map((c: Record<string, unknown>) => ({ name: c.name, slot: c.slot }))
+                panel.characters = panel.characters.map((c: Record<string, unknown>) => ({
+                    name: c.name,
+                    slot: c.slot,
+                    appearance: c.appearance,
+                }))
+            }
+            if (typeof panel.photography_rules === 'object' && panel.photography_rules) {
+                delete panel.photography_rules.technical_notes
             }
         }
-        const ctx = parsed?.context
         if (ctx?.character_appearances && Array.isArray(ctx.character_appearances)) {
             ctx.character_appearances = ctx.character_appearances.map((c: Record<string, string>) => ({
                 name: c.name,
@@ -360,11 +402,25 @@ function truncatePromptForMinimax(prompt: string): string {
         if (ctx?.location_reference) {
             delete ctx.location_reference.available_slots
             if (ctx.location_reference.description) {
-                ctx.location_reference.description = ctx.location_reference.description.slice(0, 80)
+                ctx.location_reference.description = ctx.location_reference.description.slice(0, 100)
             }
         }
-        const compactJson = JSON.stringify(parsed)
-        const rebuilt = prefix + compactJson + suffix
+
+        let rebuilt = prefix + JSON.stringify(parsed) + suffix
+        if (rebuilt.length <= MINIMAX_IMAGE_PROMPT_LIMIT) return rebuilt
+
+        // Pass 2: drop acting_notes and photography_rules if still over
+        if (panel) {
+            delete panel.acting_notes
+            delete panel.photography_rules
+        }
+        if (ctx?.character_appearances) {
+            ctx.character_appearances = ctx.character_appearances.map((c: Record<string, string>) => ({
+                name: c.name,
+            }))
+        }
+
+        rebuilt = prefix + JSON.stringify(parsed) + suffix
         if (rebuilt.length <= MINIMAX_IMAGE_PROMPT_LIMIT) return rebuilt
         return rebuilt.slice(0, MINIMAX_IMAGE_PROMPT_LIMIT)
     } catch {
@@ -390,10 +446,19 @@ export class MinimaxImageGenerator extends BaseImageGenerator {
             prompt_optimizer: true,
         }
 
+        const referenceImages = params.referenceImages || []
+        if (referenceImages.length > 0) {
+            body.subject_reference = referenceImages.map((img) => ({
+                type: 'character' as const,
+                image_file: img,
+            }))
+            _ulogInfo(`[MiniMax Image] subject_reference: ${referenceImages.length} character ref(s) attached`)
+        }
+
         if (truncatedPrompt.length < params.prompt.length) {
             _ulogInfo(`[MiniMax Image] prompt truncated from ${params.prompt.length} to ${truncatedPrompt.length} chars`)
         }
-        _ulogInfo(`[MiniMax Image] generating with model=${modelId}, aspect_ratio=${aspectRatio}`)
+        _ulogInfo(`[MiniMax Image] generating with model=${modelId}, aspect_ratio=${aspectRatio}, refs=${referenceImages.length}`)
 
         const response = await fetch(`${MINIMAX_BASE_URL}/image_generation`, {
             method: 'POST',

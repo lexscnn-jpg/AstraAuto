@@ -95,7 +95,7 @@ export const POST = apiHandler(async (
   const keyPrefix = type === 'character'
     ? `char-${id}-${appearanceId}-upload`
     : `loc-${id}-upload`
-  const key = generateUniqueKey(keyPrefix, 'jpg')
+  const key = generateUniqueKey(keyPrefix, 'jpg', projectId)
   await uploadObject(processed, key)
 
   // 更新数据库

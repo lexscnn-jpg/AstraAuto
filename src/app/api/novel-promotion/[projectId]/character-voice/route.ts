@@ -71,7 +71,7 @@ export const POST = apiHandler(async (
 
     if (audioBase64) {
       const audioBuffer = Buffer.from(audioBase64, 'base64')
-      const key = generateUniqueKey(`voice/custom/${projectId}/${characterId}`, 'wav')
+      const key = generateUniqueKey(`custom-${characterId}`, 'wav', projectId, 'audio')
       const cosUrl = await uploadObject(audioBuffer, key)
 
       const character = await prisma.novelPromotionCharacter.update({
@@ -133,7 +133,7 @@ export const POST = apiHandler(async (
   const ext = file.name.split('.').pop()?.toLowerCase() || 'mp3'
 
   // 上传到COS
-  const key = generateUniqueKey(`voice/custom/${projectId}/${characterId}`, ext)
+  const key = generateUniqueKey(`custom-${characterId}`, ext, projectId, 'audio')
   const audioUrl = await uploadObject(buffer, key)
 
   // 更新角色音色设置为自定义

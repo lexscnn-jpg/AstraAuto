@@ -68,7 +68,7 @@ export async function handleAnalyzeShotVariantsTask(job: Job<TaskJobData>, paylo
   if (!panel) throw new Error('Panel not found')
   if (!panel.imageUrl) throw new Error('该镜头还没有生成图片，无法分析变体')
 
-  const imageUrl = panel.imageUrl.startsWith('images/')
+  const imageUrl = panel.imageUrl.startsWith('images/') || panel.imageUrl.startsWith('projects/')
     ? getSignedUrl(panel.imageUrl, 3600)
     : panel.imageUrl
   const charactersInfo = parsePanelCharacters(panel.characters)

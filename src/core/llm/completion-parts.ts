@@ -1,11 +1,20 @@
 import OpenAI from 'openai'
-import { extractCompletionPartsFromContent } from './utils'
+import { collectTextValue, extractCompletionPartsFromContent } from './utils'
 import { _ulogError } from './runtime-shared'
 
 export function getCompletionContent(completion: OpenAI.Chat.Completions.ChatCompletion): string {
   return getCompletionParts(completion).text
 }
 
+/**
+ * Extract text and reasoning from a ChatCompletion response.
+ *
+ * Reasoning is resolved from three sources (first non-empty wins):
+ * 1. Structured content parts (array with type:"reasoning")
+ * 2. <think>/<thinking> tags inside content string
+ * 3. Non-standard message fields returned by some API proxies:
+ *    reasoning_content (DeepSeek, API易 etc.), reasoning, thinking
+ */
 export function getCompletionParts(completion: OpenAI.Chat.Completions.ChatCompletion): {
   text: string
   reasoning: string
@@ -28,5 +37,19 @@ export function getCompletionParts(completion: OpenAI.Chat.Completions.ChatCompl
   }
 
   const content = message.content
-  return extractCompletionPartsFromContent(content)
+  const parts = extractCompletionPartsFromContent(content)
+
+  if (parts.reasoning) return parts
+
+  const msg = message as unknown as Record<string, unknown>
+  const extraReasoning =
+    collectTextValue(msg.reasoning_content) ||
+    collectTextValue(msg.reasoning) ||
+    collectTextValue(msg.thinking)
+
+  if (extraReasoning) {
+    return { text: parts.text, reasoning: extraReasoning }
+  }
+
+  return parts
 }

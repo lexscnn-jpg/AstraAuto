@@ -12,6 +12,7 @@ interface GoogleVeoOptions {
     aspectRatio?: string
     resolution?: string
     duration?: number
+    generateAudio?: boolean
     lastFrameImageUrl?: string
 }
 
@@ -57,6 +58,7 @@ export class GoogleVeoVideoGenerator extends BaseVideoGenerator {
             aspectRatio,
             resolution,
             duration,
+            generateAudio,
             lastFrameImageUrl,
         } = options as GoogleVeoOptions
 
@@ -67,6 +69,7 @@ export class GoogleVeoVideoGenerator extends BaseVideoGenerator {
             'aspectRatio',
             'resolution',
             'duration',
+            'generateAudio',
             'lastFrameImageUrl',
         ])
         for (const [key, value] of Object.entries(options)) {
@@ -86,6 +89,7 @@ export class GoogleVeoVideoGenerator extends BaseVideoGenerator {
         if (aspectRatio) config.aspectRatio = aspectRatio
         if (resolution) config.resolution = resolution
         if (typeof duration === 'number') config.durationSeconds = duration
+        if (typeof generateAudio === 'boolean') config.generateAudio = generateAudio
 
         let hasImageInput = false
         // 添加首帧图片（图生视频）

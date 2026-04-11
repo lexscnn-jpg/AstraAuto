@@ -50,6 +50,7 @@ export async function updateImageLabel(
   options?: {
     generateNewKey?: boolean
     keyPrefix?: string
+    projectId?: string
   },
 ): Promise<string> {
   const originalKey = await resolveStorageKeyFromMediaValue(imageUrl)
@@ -70,7 +71,7 @@ export async function updateImageLabel(
   const processed = await createLabeledImageBuffer(croppedBuffer, newLabelText)
 
   const finalKey = options?.generateNewKey
-    ? generateUniqueKey(options.keyPrefix || 'labeled-image', 'jpg')
+    ? generateUniqueKey(options.keyPrefix || 'labeled-image', 'jpg', options.projectId)
     : originalKey
 
   await uploadObject(processed, finalKey)
@@ -84,6 +85,7 @@ export async function createProjectCharacterLabeledCopies(
     changeReason: string
   }>,
   characterName: string,
+  projectId: string,
 ): Promise<Array<{ imageUrl: string | null; imageUrls: string }>> {
   const results: Array<{ imageUrl: string | null; imageUrls: string }> = []
 
@@ -106,7 +108,7 @@ export async function createProjectCharacterLabeledCopies(
           try {
             const sourceBuffer = await downloadImageBuffer(imageUrl)
             const processed = await createLabeledImageBuffer(sourceBuffer, labelText)
-            const newKey = generateUniqueKey('project-char-copy', 'jpg')
+            const newKey = generateUniqueKey('project-char-copy', 'jpg', projectId)
             await uploadObject(processed, newKey)
             return newKey
           } catch (error) {
@@ -132,6 +134,7 @@ export async function createProjectCharacterLabeledCopies(
 export async function createProjectLocationLabeledCopies(
   images: Array<{ imageUrl: string | null }>,
   locationName: string,
+  projectId: string,
 ): Promise<Array<{ imageUrl: string | null }>> {
   const results: Array<{ imageUrl: string | null }> = []
 
@@ -144,7 +147,7 @@ export async function createProjectLocationLabeledCopies(
     try {
       const sourceBuffer = await downloadImageBuffer(image.imageUrl)
       const processed = await createLabeledImageBuffer(sourceBuffer, locationName)
-      const newKey = generateUniqueKey('project-location-copy', 'jpg')
+      const newKey = generateUniqueKey('project-location-copy', 'jpg', projectId)
       await uploadObject(processed, newKey)
       results.push({ imageUrl: newKey })
     } catch (error) {

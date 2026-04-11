@@ -9,7 +9,7 @@ import { createScopedLogger, logError as _ulogError } from '@/lib/logging/core'
  * 视频模型：
  * - Wan 2.6 (fal-wan25) - wan/v2.6/image-to-video
  * - Veo 3.1 (fal-veo31) - fal-ai/veo3.1/fast/image-to-video
- * - Sora 2 (fal-sora2) - fal-ai/sora-2/image-to-video  
+ * - Sora 2 (fal-sora2) - fal-ai/sora-2/image-to-video
  * - Kling 2.5 Turbo Pro - fal-ai/kling-video/v2.5-turbo/pro/image-to-video
  * - Kling 3 Standard - fal-ai/kling-video/v3/standard/image-to-video
  * - Kling 3 Pro - fal-ai/kling-video/v3/pro/image-to-video
@@ -254,15 +254,6 @@ export class FalVideoGenerator extends BaseVideoGenerator {
                     ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}),
                     ...(typeof duration === 'number' ? { duration: `${duration}s` } : {}),
                     generate_audio: false
-                }
-                break
-            case 'fal-sora2':
-                input = {
-                    image_url: imageUrl,
-                    prompt,
-                    ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}),
-                    ...(typeof duration === 'number' ? { duration } : {}),
-                    delete_video: false
                 }
                 break
             case 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video':

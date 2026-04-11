@@ -51,11 +51,12 @@ export async function generateVideoViaOpenAICompatTemplate(
   }
 
   const config = await resolveOpenAICompatClientConfig(request.userId, request.providerId)
+  const imageUrl = request.imageUrl ?? ''
   const variables = buildTemplateVariables({
     model: request.modelId || '',
     prompt: request.prompt,
-    image: request.imageUrl,
-    images: [request.imageUrl],
+    image: imageUrl,
+    images: [imageUrl],
     aspectRatio: typeof request.options?.aspectRatio === 'string' ? request.options.aspectRatio : undefined,
     resolution: typeof request.options?.resolution === 'string' ? request.options.resolution : undefined,
     size: typeof request.options?.size === 'string' ? request.options.size : undefined,

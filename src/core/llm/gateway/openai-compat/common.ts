@@ -48,6 +48,8 @@ export function createOpenAICompatClient(config: OpenAICompatClientConfig): Open
   return new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseUrl,
+    organization: null,
+    project: null,
   })
 }
 

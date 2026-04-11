@@ -110,7 +110,7 @@ export const POST = apiHandler(async (
 
   if (!isReusableKey) {
     const sourceUrl = toFetchableUrl(selectedImageUrl)
-    const cosKey = generateUniqueKey(`panel-${panelId}-selected`, 'png')
+    const cosKey = generateUniqueKey(`panel-${panelId}-selected`, 'png', projectId)
     finalImageKey = await downloadAndUploadImage(sourceUrl, cosKey)
   }
 

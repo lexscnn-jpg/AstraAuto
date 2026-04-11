@@ -259,7 +259,7 @@ export async function handlePanelImageTask(job: Job<TaskJobData>) {
       pollProgress: { start: 30, end: 90 },
     })
 
-    const cosKey = await uploadImageSourceToCos(source, 'panel-candidate', `${panel.id}-${i}`)
+    const cosKey = await uploadImageSourceToCos(source, 'panel-candidate', `${panel.id}-${i}`, job.data.projectId)
     candidates.push(cosKey)
   }
 

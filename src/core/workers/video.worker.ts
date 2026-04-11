@@ -25,6 +25,76 @@ type VideoOptionMap = Record<string, VideoOptionValue>
 type VideoGenerationMode = 'normal' | 'firstlastframe'
 type PanelRecord = NonNullable<Awaited<ReturnType<typeof prisma.novelPromotionPanel.findUnique>>>
 
+// ---------------------------------------------------------------------------
+// 视频 Prompt 构建 — 统一中文格式
+// 将 panel 元数据（shotType, cameraMove, photographyRules, 故事上下文）
+// 以中文标签格式编织进 prompt。所有模型（包括 VEO）统一走同一条路径，
+// 确保 VEO 的 generateAudio 根据中文 prompt 生成中文语音。
+// ---------------------------------------------------------------------------
+
+/**
+ * 从 photographyRules JSON 中提取关键视觉参数（中文）
+ */
+function extractPhotographyHints(rulesJson: string | null | undefined): string {
+  if (!rulesJson) return ''
+  try {
+    const rules = JSON.parse(rulesJson)
+    const hints: string[] = []
+    if (rules.lighting) hints.push(`光线: ${rules.lighting}`)
+    if (rules.colorTone || rules.color_tone) hints.push(`色调: ${rules.colorTone || rules.color_tone}`)
+    if (rules.depth_of_field || rules.depthOfField) {
+      hints.push(`景深: ${rules.depth_of_field || rules.depthOfField}`)
+    }
+    return hints.length > 0 ? hints.join('，') : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 为所有视频模型构建统一中文 prompt。
+ * 结构：[镜头] + [摄影] + [故事背景] + [当前场景] + [视频描述]
+ */
+function buildVideoPrompt(
+  basePrompt: string,
+  panel: PanelRecord,
+): string {
+  const panelAny = panel as any
+  const parts: string[] = []
+
+  // ① 镜头语言 — shotType + cameraMove
+  const shotFragments: string[] = []
+  if (panel.shotType) shotFragments.push(panel.shotType)
+  if (panel.cameraMove) shotFragments.push(panel.cameraMove)
+  if (shotFragments.length > 0) {
+    parts.push(`[镜头] ${shotFragments.join('，')}`)
+  }
+
+  // ② 摄影参数 — photographyRules
+  const photographyHints = extractPhotographyHints(panel.photographyRules)
+  if (photographyHints) {
+    parts.push(`[摄影] ${photographyHints}`)
+  }
+
+  // ③ 故事上下文 — episode + clip
+  if (panelAny.storyboard?.episode || panelAny.storyboard?.clip) {
+    const episode = panelAny.storyboard?.episode
+    const clip = panelAny.storyboard?.clip
+    if (episode?.name) {
+      const episodeSummary = episode.description || ''
+      parts.push(`[故事背景] ${episode.name}${episodeSummary ? `，${episodeSummary}` : ''}`)
+    }
+    if (clip?.summary) {
+      parts.push(`[当前场景] ${clip.summary}`)
+    }
+  }
+
+  // ④ 视频描述 — 核心画面内容
+  parts.push(`[视频描述] ${basePrompt}`)
+
+  return parts.join('\n')
+}
+
 function toDurationMs(value: number | null | undefined): number | undefined {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return undefined
   return value > 1000 ? Math.round(value) : Math.round(value * 1000)
@@ -52,6 +122,14 @@ async function fetchPanelByStoryboardIndex(storyboardId: string, panelIndex: num
       storyboardId,
       panelIndex,
     },
+    include: {
+      storyboard: {
+        include: {
+          clip: true,
+          episode: true,
+        },
+      },
+    },
   })
 }
 
@@ -60,7 +138,17 @@ async function getPanelForVideoTask(job: Job<TaskJobData>) {
 
   // 优先使用 targetType=NovelPromotionPanel 直接定位
   if (job.data.targetType === 'NovelPromotionPanel') {
-    const panel = await prisma.novelPromotionPanel.findUnique({ where: { id: job.data.targetId } })
+    const panel = await prisma.novelPromotionPanel.findUnique({
+      where: { id: job.data.targetId },
+      include: {
+        storyboard: {
+          include: {
+            clip: true,
+            episode: true,
+          },
+        },
+      },
+    })
     if (!panel) throw new Error('Panel not found')
     return panel
   }
@@ -96,10 +184,20 @@ async function generateVideoForPanel(
   const firstLastCustomPrompt = typeof firstLastFramePayload?.customPrompt === 'string' ? firstLastFramePayload.customPrompt : null
   const persistedFirstLastPrompt = firstLastFramePayload ? panel.firstLastFramePrompt : null
   const customPrompt = typeof payload.customPrompt === 'string' ? payload.customPrompt : null
-  const prompt = firstLastCustomPrompt || persistedFirstLastPrompt || customPrompt || panel.videoPrompt || panel.description
-  if (!prompt) {
+  let rawPrompt = firstLastCustomPrompt || persistedFirstLastPrompt || customPrompt || panel.videoPrompt || panel.description
+  if (!rawPrompt) {
     throw new Error(`Panel ${panel.id} has no video prompt`)
   }
+
+  // 确定最终使用的模型（FL 模式可能切换模型）
+  const effectiveModel =
+    firstLastFramePayload && typeof firstLastFramePayload.flModel === 'string' && firstLastFramePayload.flModel
+      ? firstLastFramePayload.flModel
+      : modelId
+
+  // 统一中文 prompt — 所有模型（包括 VEO）走同一格式
+  // 确保 VEO generateAudio 根据中文 prompt 生成中文语音
+  const prompt = buildVideoPrompt(rawPrompt, panel)
 
   const sourceImageUrl = toSignedUrlIfCos(panel.imageUrl, 3600)
   if (!sourceImageUrl) {
@@ -115,10 +213,7 @@ async function generateVideoForPanel(
   let model = modelId
 
   if (firstLastFramePayload) {
-    model =
-      typeof firstLastFramePayload.flModel === 'string' && firstLastFramePayload.flModel
-        ? firstLastFramePayload.flModel
-        : modelId
+    model = effectiveModel
     const firstLastFrameCapabilities = resolveBuiltinCapabilitiesByModelKey('video', model)
     if (firstLastFrameCapabilities?.video?.firstlastframe !== true) {
       throw new Error(`VIDEO_FIRSTLASTFRAME_MODEL_UNSUPPORTED: ${model}`)
@@ -170,7 +265,7 @@ async function generateVideoForPanel(
     }
   }
 
-  const cosKey = await uploadVideoSourceToCos(videoSource, 'panel-video', panel.id, downloadHeaders)
+  const cosKey = await uploadVideoSourceToCos(videoSource, 'panel-video', panel.id, downloadHeaders, job.data.projectId)
   return {
     cosKey,
     generationMode,
@@ -272,7 +367,7 @@ async function handleLipSyncTask(job: Job<TaskJobData>) {
 
   await reportTaskProgress(job, 93, { stage: 'persist_lip_sync' })
 
-  const cosKey = await uploadVideoSourceToCos(source, 'lip-sync', panel.id)
+  const cosKey = await uploadVideoSourceToCos(source, 'lip-sync', panel.id, undefined, job.data.projectId)
 
   await assertTaskActive(job, 'persist_lip_sync_video')
   await prisma.novelPromotionPanel.update({

@@ -42,8 +42,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
   })
 
   if (existingUser) {
-    logAuthAction('REGISTER', name, { error: 'Phone number already exists' })
-    throw new ApiError('INVALID_PARAMS')
+    logAuthAction('REGISTER', name, { error: 'Username already exists' })
+    throw new ApiError('CONFLICT', { message: '该用户名已存在' })
   }
 
   // 哈希密码

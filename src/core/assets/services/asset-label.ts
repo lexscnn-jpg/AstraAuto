@@ -64,6 +64,7 @@ async function updateProjectAssetRenderLabel(input: UpdateAssetRenderLabelInput)
         {
           generateNewKey: true,
           keyPrefix: 'project-asset-label-rename',
+          projectId: input.projectId,
         },
       )))
       const firstImageUrl = nextImageUrls[0] ?? null
@@ -103,6 +104,7 @@ async function updateProjectAssetRenderLabel(input: UpdateAssetRenderLabelInput)
       {
         generateNewKey: true,
         keyPrefix: 'project-asset-label-rename',
+        projectId: input.projectId,
       },
     )
     await prisma.locationImage.update({

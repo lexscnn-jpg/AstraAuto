@@ -1,6 +1,6 @@
 import { createScopedLogger } from '@/lib/logging/core'
 import { createStorageProvider } from '@/lib/storage/factory'
-import type { DeleteObjectsResult, StorageProvider } from '@/lib/storage/types'
+import type { DeleteObjectsResult, StorageMediaType, StorageProvider } from '@/lib/storage/types'
 import { DEFAULT_SIGNED_URL_EXPIRES_SECONDS, withRetry } from '@/lib/storage/utils'
 
 const storageLogger = createScopedLogger({
@@ -28,8 +28,13 @@ export function toFetchableUrl(inputUrl: string): string {
   return getStorageProvider().toFetchableUrl(inputUrl)
 }
 
-export function generateUniqueKey(prefix: string, ext: string = 'png'): string {
-  return getStorageProvider().generateUniqueKey({ prefix, ext })
+export function generateUniqueKey(
+  prefix: string,
+  ext: string = 'png',
+  projectId?: string,
+  mediaType?: StorageMediaType,
+): string {
+  return getStorageProvider().generateUniqueKey({ prefix, ext, projectId, mediaType })
 }
 
 export async function uploadObject(

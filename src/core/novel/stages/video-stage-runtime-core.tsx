@@ -189,6 +189,8 @@ export function useVideoStageRuntime({
   const [submittingVideoBaselines, setSubmittingVideoBaselines] = useState<Map<string, VideoSubmissionBaseline>>(new Map())
   const [batchSelectedModel, setBatchSelectedModel] = useState('')
   const [batchGenerationOptions, setBatchGenerationOptions] = useState<VideoGenerationOptions>({})
+  const [useBatchFlModel, setUseBatchFlModel] = useState(false)
+  const [batchFlModel, setBatchFlModel] = useState('')
 
   useEffect(() => {
     if (normalVideoModelOptions.length === 0) {
@@ -407,6 +409,12 @@ export function useVideoStageRuntime({
   })
 
   useEffect(() => {
+    if (!batchFlModel && flModelOptions?.length > 0) {
+      setBatchFlModel(flModelOptions[0].value)
+    }
+  }, [batchFlModel, flModelOptions])
+
+  useEffect(() => {
     if (submittingVideoPanelKeys.size === 0) return
 
     const now = Date.now()
@@ -493,6 +501,7 @@ export function useVideoStageRuntime({
     try {
       await handleGenerateAllVideosWithImmediateLock({
         videoModel: batchSelectedModel,
+        flModel: useBatchFlModel ? batchFlModel : undefined,
         generationOptions: batchGenerationOptions,
       })
       setIsBatchConfigOpen(false)
@@ -606,6 +615,34 @@ export function useVideoStageRuntime({
               onCapabilityChange={(field, rawValue) => setBatchCapabilityValue(field, rawValue)}
               placeholder={t('panelCard.selectModel')}
             />
+
+            {flModelOptions && flModelOptions.length > 0 && selectedBatchModelOption && (
+              <div className="space-y-4 pt-2 border-t border-[var(--glass-border)] pb-2 text-[var(--glass-text-secondary)]">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    className="rounded border-[var(--glass-border)] bg-[var(--glass-bg-tertiary)]"
+                    checked={useBatchFlModel}
+                    onChange={(e) => setUseBatchFlModel(e.target.checked)}
+                  />
+                  <span className="text-sm font-medium">自动首尾帧 (自动串联关联的场景面板)</span>
+                </label>
+                {useBatchFlModel && (
+                  <div className="pl-6">
+                    <select
+                      className="glass-input-base w-full text-sm"
+                      value={batchFlModel}
+                      onChange={(e) => setBatchFlModel(e.target.value)}
+                    >
+                      <option value="" disabled>选择首尾帧模型...</option>
+                      {flModelOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex justify-end gap-2 pt-1">
               <button

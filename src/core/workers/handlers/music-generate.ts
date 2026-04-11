@@ -51,10 +51,10 @@ export async function handleMusicGenerateTask(job: Job<TaskJobData>) {
       throw new Error(`音乐文件下载失败: ${audioResponse.status}`)
     }
     const audioBuffer = Buffer.from(await audioResponse.arrayBuffer())
-    const storageKey = `music/${job.data.projectId}/${job.data.taskId}.mp3`
+    const storageKey = `projects/${job.data.projectId}/music/${job.data.taskId}.mp3`
     cosKey = await uploadObject(audioBuffer, storageKey)
   } else if (result.audioData) {
-    const storageKey = `music/${job.data.projectId}/${job.data.taskId}.mp3`
+    const storageKey = `projects/${job.data.projectId}/music/${job.data.taskId}.mp3`
     cosKey = await uploadObject(result.audioData, storageKey)
   }
 

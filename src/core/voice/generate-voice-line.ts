@@ -286,7 +286,7 @@ export async function generateVoiceLine(params: {
     throw new Error(`AUDIO_PROVIDER_UNSUPPORTED: ${audioSelection.provider}`)
   }
 
-  const audioKey = `voice/${params.projectId}/${episodeId}/${line.id}.wav`
+  const audioKey = `projects/${params.projectId}/voice/${episodeId}/${line.id}.wav`
   const cosKey = await uploadObject(generated.audioData, audioKey)
 
   await checkCancelled?.()

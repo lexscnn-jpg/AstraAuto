@@ -1,6 +1,13 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import type { DeleteObjectsResult, SignedUrlParams, StorageProvider, UploadObjectParams, UploadObjectResult } from '@/lib/storage/types'
+import type {
+  DeleteObjectsResult,
+  SignedUrlParams,
+  StorageMediaType,
+  StorageProvider,
+  UploadObjectParams,
+  UploadObjectResult,
+} from '@/lib/storage/types'
 import { normalizeKey, toFetchableUrl } from '@/lib/storage/utils'
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || './data/uploads'
@@ -78,9 +85,20 @@ export class LocalStorageProvider implements StorageProvider {
     return toFetchableUrl(inputUrl)
   }
 
-  generateUniqueKey(params: { prefix: string; ext: string }): string {
+  generateUniqueKey(params: {
+    prefix: string
+    ext: string
+    projectId?: string
+    mediaType?: StorageMediaType
+  }): string {
     const timestamp = Date.now()
     const random = Math.random().toString(36).slice(2, 8)
-    return `images/${params.prefix}-${timestamp}-${random}.${params.ext}`
+    const filename = `${params.prefix}-${timestamp}-${random}.${params.ext}`
+    if (params.projectId) {
+      const sub =
+        params.mediaType === 'video' ? 'videos' : params.mediaType === 'audio' ? 'voice' : 'images'
+      return `projects/${params.projectId}/${sub}/${filename}`
+    }
+    return `images/${filename}`
   }
 }

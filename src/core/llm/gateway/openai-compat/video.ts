@@ -1,11 +1,13 @@
 import { normalizeToBase64ForGeneration } from '@/lib/media/outbound-image'
+import { getProviderKey } from '@/lib/api-config'
 import type { GenerateResult } from '@/lib/generators/base'
 import type { OpenAICompatVideoRequest } from '../types'
 import { createOpenAICompatClient, parseDataUrl, resolveOpenAICompatClientConfig } from './common'
+import { isApiyiVeoModel, submitApiyiVeoVideoCreate } from './video-apiyi'
 import { toFile } from 'openai'
 
 type OpenAIVideoSize = '720x1280' | '1280x720' | '1024x1792' | '1792x1024'
-type OpenAIVideoSeconds = '4' | '8' | '10' | '12' | '15'
+type OpenAIVideoSeconds = '4' | '8' | '10' | '12' | '15' | '25'
 type OpenAIVideoAspectRatio =
   | '16:9'
   | '9:16'
@@ -29,6 +31,10 @@ const OPENAI_COMPAT_VIDEO_OPTION_KEYS = new Set([
   'size',
   'generateAudio',
   'generationMode',
+  'style',
+  'storyboard',
+  'private',
+  'lastFrameImageUrl',
 ])
 
 function assertAllowedOptions(options: Record<string, unknown>) {
@@ -46,6 +52,7 @@ function normalizeDuration(value: unknown): OpenAIVideoSeconds | undefined {
   if (value === 10 || value === '10') return '10'
   if (value === 12 || value === '12') return '12'
   if (value === 15 || value === '15') return '15'
+  if (value === 25 || value === '25') return '25'
   if (value === undefined) return undefined
   throw new Error(`OPENAI_COMPAT_VIDEO_DURATION_UNSUPPORTED: ${String(value)}`)
 }
@@ -84,7 +91,9 @@ function resolveAspectRatio(options: Record<string, unknown>): OpenAIVideoAspect
 }
 
 function normalizeModel(value: unknown): string {
-  if (value === undefined || value === null || value === '') return 'sora-2'
+  if (value === undefined || value === null || value === '') {
+    throw new Error('OPENAI_COMPAT_VIDEO_MODEL_INVALID: model id is required')
+  }
   if (typeof value !== 'string') {
     throw new Error(`OPENAI_COMPAT_VIDEO_MODEL_INVALID: ${String(value)}`)
   }
@@ -133,24 +142,6 @@ function resolveFinalSize(options: Record<string, unknown>): OpenAIVideoSize | u
   return normalizedSize || normalizedResolution
 }
 
-interface Sora2VariantParams {
-  model: string
-  size: OpenAIVideoSize
-  seconds: OpenAIVideoSeconds
-}
-
-const SORA2_VARIANTS: Record<string, Sora2VariantParams> = {
-  'sora-2':                     { model: 'sora-2', size: '720x1280',  seconds: '10' },
-  'sora_video2':                { model: 'sora-2', size: '720x1280',  seconds: '10' },
-  'sora_video2-landscape':      { model: 'sora-2', size: '1280x720',  seconds: '10' },
-  'sora_video2-15s':            { model: 'sora-2', size: '720x1280',  seconds: '15' },
-  'sora_video2-landscape-15s':  { model: 'sora-2', size: '1280x720',  seconds: '15' },
-}
-
-function resolveSora2Variant(modelId: string): Sora2VariantParams | null {
-  return SORA2_VARIANTS[modelId] ?? null
-}
-
 function encodeProviderId(providerId: string): string {
   return Buffer.from(providerId, 'utf8').toString('base64url')
 }
@@ -177,27 +168,50 @@ export async function generateVideoViaOpenAICompat(request: OpenAICompatVideoReq
 
   assertAllowedOptions(options)
   const config = await resolveOpenAICompatClientConfig(userId, providerId)
-  const client = createOpenAICompatClient(config)
 
   const rawModelId = normalizeModel(modelId || options.modelId)
-  const sora2 = resolveSora2Variant(rawModelId)
-
-  const selectedModelId = sora2 ? sora2.model : rawModelId
-  const seconds = sora2 ? sora2.seconds : normalizeDuration(options.duration)
-  const size = sora2 ? sora2.size : resolveFinalSize(options)
+  const seconds = normalizeDuration(options.duration)
+  const size = resolveFinalSize(options)
 
   const trimmedPrompt = prompt.trim()
   if (!trimmedPrompt) {
     throw new Error('OPENAI_COMPAT_VIDEO_PROMPT_REQUIRED')
   }
 
-  const inputReference = await toUploadFileFromImageUrl(imageUrl)
+  const trimmedImageUrl = typeof imageUrl === 'string' ? imageUrl.trim() : ''
+  const inputReference = trimmedImageUrl
+    ? await toUploadFileFromImageUrl(trimmedImageUrl)
+    : undefined
+
+  const strLastFrameUrl = typeof options.lastFrameImageUrl === 'string' ? options.lastFrameImageUrl.trim() : ''
+  const lastFrameInputReference = strLastFrameUrl
+    ? await toUploadFileFromImageUrl(strLastFrameUrl)
+    : undefined
+
+  if (getProviderKey(providerId).toLowerCase() === 'apiyi') {
+    if (isApiyiVeoModel(rawModelId)) {
+      const veoAspectRatio = resolveAspectRatio(options)
+      return await submitApiyiVeoVideoCreate({
+        config,
+        model: rawModelId,
+        prompt: trimmedPrompt,
+        aspectRatio: veoAspectRatio,
+        inputReference,
+        lastFrameInputReference,
+      })
+    }
+    throw new Error(
+      'APIYI_VIDEO_MODEL_REQUIRED: use a VEO model (veo-3.1, veo-3.1-fast, veo-3.1-landscape, …)',
+    )
+  }
+
+  const client = createOpenAICompatClient(config)
   const response = await client.videos.create({
     prompt: trimmedPrompt,
-    model: selectedModelId,
+    model: rawModelId,
     ...(seconds ? { seconds } : {}),
     ...(size ? { size } : {}),
-    input_reference: inputReference,
+    ...(inputReference ? { input_reference: inputReference } : {}),
   } as Parameters<typeof client.videos.create>[0])
 
   if (!response.id || typeof response.id !== 'string') {

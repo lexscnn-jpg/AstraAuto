@@ -92,7 +92,7 @@ npm run dev
 
 ---
 
-Visit [http://localhost:61888](http://localhost:61888) (Method 1 & 2) or [http://localhost:3000](http://localhost:3000) (Method 3) to get started!
+Visit [http://localhost:6188](http://localhost:6188) (Method 1 & 2) or [http://localhost:3000](http://localhost:3000) (Method 3) to get started!
 
 > The database is initialized automatically on first launch — no extra configuration needed.
 

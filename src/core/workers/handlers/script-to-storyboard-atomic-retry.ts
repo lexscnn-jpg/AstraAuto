@@ -279,6 +279,16 @@ async function runStepWithRetry<T>(params: {
   throw lastError || new Error('step execution failed')
 }
 
+function resolveRule<T extends { panel_number?: number }>(
+  rules: T[],
+  panelNumber: number | undefined,
+  index: number,
+): T | null {
+  return rules.find((r) => r.panel_number === panelNumber)
+    ?? rules[index]
+    ?? null
+}
+
 function mergePanelsWithRules(params: {
   finalPanels: StoryboardPanel[]
   photographyRules: PhotographyRule[]
@@ -286,24 +296,19 @@ function mergePanelsWithRules(params: {
 }) {
   const { finalPanels, photographyRules, actingDirections } = params
   return finalPanels.map((panel, index) => {
-    const rule = photographyRules.find((item) => item.panel_number === panel.panel_number)
-    if (!rule) {
-      throw new Error(`Missing photography rule for panel_number=${String(panel.panel_number)} at index=${index}`)
-    }
-    const acting = actingDirections.find((item) => item.panel_number === panel.panel_number)
-    if (!acting) {
-      throw new Error(`Missing acting direction for panel_number=${String(panel.panel_number)} at index=${index}`)
-    }
+    const rule = resolveRule(photographyRules, panel.panel_number, index)
+    const acting = resolveRule(actingDirections, panel.panel_number, index)
+
     return {
       ...panel,
       photographyPlan: {
-        composition: rule.composition,
-        lighting: rule.lighting,
-        colorPalette: rule.color_palette,
-        atmosphere: rule.atmosphere,
-        technicalNotes: rule.technical_notes,
+        composition: rule?.composition ?? '',
+        lighting: rule?.lighting ?? '',
+        colorPalette: rule?.color_palette ?? '',
+        atmosphere: rule?.atmosphere ?? '',
+        technicalNotes: rule?.technical_notes ?? '',
       },
-      actingNotes: acting.characters,
+      actingNotes: acting?.characters ?? [],
     }
   })
 }

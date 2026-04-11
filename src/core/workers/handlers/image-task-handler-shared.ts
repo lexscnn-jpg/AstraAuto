@@ -22,6 +22,7 @@ interface CharacterAppearanceLike {
 
 interface CharacterLike {
   name: string
+  introduction?: string | null
   appearances?: CharacterAppearanceLike[]
 }
 
@@ -118,7 +119,7 @@ async function generateImageToStorage(params: {
   const uploadSource = params.label
     ? await withLabelBar(source, params.label)
     : source
-  const cosKey = await uploadImageSourceToCos(uploadSource, params.keyPrefix, params.targetId)
+  const cosKey = await uploadImageSourceToCos(uploadSource, params.keyPrefix, params.targetId, params.job.data.projectId)
   return cosKey
 }
 

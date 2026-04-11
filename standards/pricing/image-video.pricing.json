@@ -1115,15 +1115,6 @@
   {
     "apiType": "video",
     "provider": "fal",
-    "modelId": "fal-sora2",
-    "pricing": {
-      "mode": "flat",
-      "flatAmount": 3.6
-    }
-  },
-  {
-    "apiType": "video",
-    "provider": "fal",
     "modelId": "fal-kling25",
     "pricing": {
       "mode": "flat",

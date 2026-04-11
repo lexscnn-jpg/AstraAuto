@@ -88,10 +88,6 @@ export const VIDEO_MODELS = [
   { value: 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video', label: 'Kling 2.5 Turbo Pro' },
   { value: 'fal-ai/kling-video/v3/standard/image-to-video', label: 'Kling 3 Standard' },
   { value: 'fal-ai/kling-video/v3/pro/image-to-video', label: 'Kling 3 Pro' },
-  { value: 'sora-2', label: 'Sora 2 竖屏 10s (API易)' },
-  { value: 'sora_video2-landscape', label: 'Sora 2 横屏 10s (API易)' },
-  { value: 'sora_video2-15s', label: 'Sora 2 竖屏 15s (API易)' },
-  { value: 'sora_video2-landscape-15s', label: 'Sora 2 横屏 15s (API易)' },
 ]
 
 // SeeDream 批量模型列表（使用 GPU 空闲时间，成本降低50%）

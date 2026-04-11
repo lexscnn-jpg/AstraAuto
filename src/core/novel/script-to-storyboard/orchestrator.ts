@@ -53,6 +53,7 @@ type ClipInput = {
   location: string | null
   props?: string | null
   screenplay: string | null
+  duration?: number | null // 片段时长（秒），用于限制分镜数量
 }
 
 export type ScriptToStoryboardPromptTemplates = {
@@ -169,6 +170,16 @@ function withStepMeta(
   }
 }
 
+function resolveRule<T extends { panel_number?: number }>(
+  rules: T[],
+  panelNumber: number | undefined,
+  index: number,
+): T | null {
+  return rules.find((r) => r.panel_number === panelNumber)
+    ?? rules[index]
+    ?? null
+}
+
 function mergePanelsWithRules(params: {
   finalPanels: StoryboardPanel[]
   photographyRules: PhotographyRule[]
@@ -176,25 +187,32 @@ function mergePanelsWithRules(params: {
 }) {
   const { finalPanels, photographyRules, actingDirections } = params
   return finalPanels.map((panel, index) => {
-    const rules = photographyRules.find((rule) => rule.panel_number === panel.panel_number)
+    const rules = resolveRule(photographyRules, panel.panel_number, index)
+    const acting = resolveRule(actingDirections, panel.panel_number, index)
+
     if (!rules) {
-      throw new Error(`Missing photography rule for panel_number=${String(panel.panel_number)} at index=${index}`)
+      orchestratorLogger.warn({
+        action: 'mergePanelsWithRules.missingPhotography',
+        message: `No photography rule for panel_number=${String(panel.panel_number)} at index=${index}, using empty defaults`,
+      })
     }
-    const acting = actingDirections.find((item) => item.panel_number === panel.panel_number)
     if (!acting) {
-      throw new Error(`Missing acting direction for panel_number=${String(panel.panel_number)} at index=${index}`)
+      orchestratorLogger.warn({
+        action: 'mergePanelsWithRules.missingActing',
+        message: `No acting direction for panel_number=${String(panel.panel_number)} at index=${index}, using empty defaults`,
+      })
     }
 
     return {
       ...panel,
       photographyPlan: {
-        composition: rules.composition,
-        lighting: rules.lighting,
-        colorPalette: rules.color_palette,
-        atmosphere: rules.atmosphere,
-        technicalNotes: rules.technical_notes,
+        composition: rules?.composition ?? '',
+        lighting: rules?.lighting ?? '',
+        colorPalette: rules?.color_palette ?? '',
+        atmosphere: rules?.atmosphere ?? '',
+        technicalNotes: rules?.technical_notes ?? '',
       },
-      actingNotes: acting.characters,
+      actingNotes: acting?.characters ?? [],
     }
   })
 }
@@ -331,6 +349,7 @@ export async function runScriptToStoryboardOrchestrator(
         clipLocation: null,
         clipProps,
       })).propsDescriptionText
+      const clipDurationSec = typeof clip.duration === 'number' && clip.duration > 0 ? clip.duration : null
       const clipJson = JSON.stringify(
         {
           id: clip.id,
@@ -338,6 +357,7 @@ export async function runScriptToStoryboardOrchestrator(
           characters: clipCharacters,
           location: clip.location || null,
           props: clipProps,
+          ...(clipDurationSec != null ? { durationSeconds: clipDurationSec } : {}),
         },
         null,
         2,

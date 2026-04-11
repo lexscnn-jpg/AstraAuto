@@ -18,7 +18,7 @@ import {
 } from './image'
 import { GoogleVeoVideoGenerator } from './video/google'
 import { OpenAICompatibleVideoGenerator } from './video'
-import { MinimaxImageGenerator, MinimaxVideoGenerator } from './minimax'
+import { MinimaxAudioGenerator, MinimaxImageGenerator, MinimaxVideoGenerator } from './minimax'
 import { ApiyiImageGenerator } from './apiyi'
 import { ViduVideoGenerator } from './vidu'
 import { getProviderKey } from '@/lib/api-config'
@@ -117,6 +117,8 @@ export function createAudioGenerator(provider: string): AudioGenerator {
             return new BailianAudioGenerator()
         case 'siliconflow':
             return new SiliconFlowAudioGenerator()
+        case 'minimax':
+            return new MinimaxAudioGenerator()
         default:
             throw new Error(`Unknown audio generator provider: ${provider}`)
     }

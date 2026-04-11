@@ -123,5 +123,6 @@ export type VideoGenerationOptions = Record<string, VideoGenerationOptionValue>
 
 export interface BatchVideoGenerationParams {
   videoModel: string
+  flModel?: string
   generationOptions?: VideoGenerationOptions
 }

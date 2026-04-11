@@ -106,10 +106,12 @@ async function testVideoGeneration(userId: string, provider: string, modelId?: s
   }
 
   const placeholderImage = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=='
+  // API易 Sora2 异步：文生视频不传 input_reference；1x1 占位图易被网关判为无效参数返回 400
+  const imageUrl = providerKey === 'apiyi' || providerKey === 'openai-compatible' ? '' : placeholderImage
 
   const result = await generator.generate({
     userId,
-    imageUrl: placeholderImage,
+    imageUrl,
     prompt: VIDEO_TEST_PROMPT,
     options,
   })

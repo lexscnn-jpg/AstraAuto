@@ -1,7 +1,7 @@
 import OpenAI from 'openai'
 import type { ChatCompletionStreamCallbacks } from '@/lib/llm/types'
 import { buildOpenAIChatCompletion } from '@/lib/llm/providers/openai-compat'
-import { extractStreamDeltaParts } from '@/lib/llm/utils'
+import { buildReasoningAwareContent, extractStreamDeltaParts } from '@/lib/llm/utils'
 import { withStreamChunkTimeout } from '@/lib/llm/stream-timeout'
 import { emitStreamChunk, emitStreamStage, resolveStreamStepMeta } from '@/lib/llm/stream-helpers'
 import type { OpenAICompatChatRequest } from '../types'
@@ -77,7 +77,7 @@ export async function runOpenAICompatChatCompletionStream(
 
   const completion = finalCompletion || buildOpenAIChatCompletion(
     input.modelId,
-    text || reasoning,
+    reasoning ? buildReasoningAwareContent(text, reasoning) : text,
     undefined,
   )
 

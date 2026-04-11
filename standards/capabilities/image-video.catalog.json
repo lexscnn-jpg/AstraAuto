@@ -1163,5 +1163,77 @@
         ]
       }
     }
+  },
+  {
+    "modelType": "video",
+    "provider": "apiyi",
+    "modelId": "veo-3.1-fl",
+    "capabilities": {
+      "video": {
+        "generationModeOptions": [
+          "normal",
+          "firstlastframe"
+        ],
+        "durationOptions": [
+          8
+        ],
+        "firstlastframe": true,
+        "supportGenerateAudio": false
+      }
+    }
+  },
+  {
+    "modelType": "video",
+    "provider": "apiyi",
+    "modelId": "veo-3.1-landscape-fl",
+    "capabilities": {
+      "video": {
+        "generationModeOptions": [
+          "normal",
+          "firstlastframe"
+        ],
+        "durationOptions": [
+          8
+        ],
+        "firstlastframe": true,
+        "supportGenerateAudio": false
+      }
+    }
+  },
+  {
+    "modelType": "video",
+    "provider": "apiyi",
+    "modelId": "veo-3.1-fast-fl",
+    "capabilities": {
+      "video": {
+        "generationModeOptions": [
+          "normal",
+          "firstlastframe"
+        ],
+        "durationOptions": [
+          8
+        ],
+        "firstlastframe": true,
+        "supportGenerateAudio": false
+      }
+    }
+  },
+  {
+    "modelType": "video",
+    "provider": "apiyi",
+    "modelId": "veo-3.1-landscape-fast-fl",
+    "capabilities": {
+      "video": {
+        "generationModeOptions": [
+          "normal",
+          "firstlastframe"
+        ],
+        "durationOptions": [
+          8
+        ],
+        "firstlastframe": true,
+        "supportGenerateAudio": false
+      }
+    }
   }
 ]

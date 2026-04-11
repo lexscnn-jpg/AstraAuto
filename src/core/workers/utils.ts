@@ -660,12 +660,13 @@ export async function withLabelBar(imageSource: string, labelText: string): Prom
     .toBuffer()
 }
 
-export async function uploadImageSourceToCos(source: string | Buffer, keyPrefix: string, targetId: string) {
+export async function uploadImageSourceToCos(source: string | Buffer, keyPrefix: string, targetId: string, projectId?: string) {
   return await processMediaResult({
     source,
     type: 'image',
     keyPrefix,
     targetId,
+    projectId,
   })
 }
 
@@ -674,28 +675,35 @@ export async function uploadVideoSourceToCos(
   keyPrefix: string,
   targetId: string,
   downloadHeaders?: Record<string, string>,
+  projectId?: string,
 ) {
   return await processMediaResult({
     source,
     type: 'video',
     keyPrefix,
     targetId,
+    projectId,
     downloadHeaders,
   })
 }
 
-export async function uploadAudioSourceToCos(source: string | Buffer, keyPrefix: string, targetId: string) {
+export async function uploadAudioSourceToCos(source: string | Buffer, keyPrefix: string, targetId: string, projectId?: string) {
   return await processMediaResult({
     source,
     type: 'audio',
     keyPrefix,
     targetId,
+    projectId,
   })
 }
 
 export function toSignedUrlIfCos(keyOrUrl: string | null | undefined, ttlSeconds = 3600) {
   if (!keyOrUrl) return null
-  return keyOrUrl.startsWith('images/') || keyOrUrl.startsWith('voice/') || keyOrUrl.startsWith('video/')
+  return keyOrUrl.startsWith('images/')
+    || keyOrUrl.startsWith('voice/')
+    || keyOrUrl.startsWith('video/')
+    || keyOrUrl.startsWith('music/')
+    || keyOrUrl.startsWith('projects/')
     ? getSignedUrl(keyOrUrl, ttlSeconds)
     : keyOrUrl
 }
