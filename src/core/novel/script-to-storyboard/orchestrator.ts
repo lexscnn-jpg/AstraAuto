@@ -477,12 +477,36 @@ export async function runScriptToStoryboardOrchestrator(
         runStep, phase3Meta, phase3Prompt, 'storyboard_phase3_detail', 2600,
         (text) => {
           const panels = parseJsonArray<StoryboardPanel>(text, `phase3:${formatClipId(clip)}`)
-          const filtered = panels.filter(
-            (panel) => panel.description && panel.description !== '无' && panel.location !== '无',
-          )
+
+          // ── 护栏：保护首尾面板，防止 LLM 裁掉故事边界 ──
+          const firstPn = planPanels[0]?.panel_number ?? 1
+          const lastPn = planPanels[planPanels.length - 1]?.panel_number ?? planPanels.length
+
+          const filtered = panels.filter((panel) => {
+            const isBoundary = panel.panel_number === firstPn || panel.panel_number === lastPn
+            if (isBoundary) return true // 首尾面板无条件保留
+            return panel.description && panel.description !== '无' && panel.location !== '无'
+          })
+
+          // ── 护栏：裁剪比例上限，防止 LLM 大面积丢弃 ──
+          if (filtered.length < Math.ceil(planPanels.length * 0.5)) {
+            throw new Error(
+              `Phase 3 dropped too many panels: ${panels.length} → ${filtered.length} (plan had ${planPanels.length}) for clip ${formatClipId(clip)}`,
+            )
+          }
+
           if (filtered.length === 0) {
             throw new Error(`Phase 3 returned empty valid panels for clip ${formatClipId(clip)}`)
           }
+
+          // ── 日志：记录裁剪情况，便于追踪 LLM 偏差 ──
+          if (filtered.length !== planPanels.length) {
+            orchestratorLogger.warn({
+              action: 'phase3_panel_count_mismatch',
+              message: `Phase 1: ${planPanels.length}, Phase 3 raw: ${panels.length}, after filter: ${filtered.length} for clip ${formatClipId(clip)}`,
+            })
+          }
+
           return filtered
         },
       )
